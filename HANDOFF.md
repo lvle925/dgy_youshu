@@ -9,17 +9,17 @@
 
 「有数计划 · 政务招商与安商稳商工作台」：React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui(base-nova) + Recharts 前端，Spring Boot + MySQL 8.4 后端。面向政府委办局、园区管委会内部使用，**纯 ToG 岗位授权模式（12-01 用户已裁定：无积分/解锁/CRM/计费等商业化表达，联系方式走「授权查看明文 + 审计留痕」单门禁）**。视觉体系「霁蓝鎏金 + 空间感 Bento」，设计 token 在 `src-react/globals.css` 与 `src-react/business-pages.css`。
 
-## 2. 当前状态（2026-12-01 第三轮更新）
+## 2. 当前状态（2026-12-01 第四轮更新）
 
 | 项 | 值 |
 | --- | --- |
 | 仓库 / 分支 | https://github.com/lvle925/dgy_youshu ，`main` |
-| 本地提交 | `e520860` → `1122268` → `f063914`（审计修复 + 交付包）→ `a3338e1`（文档）→ `3aac82d`（用户裁定 D1–D4 落地 + 交付包）→ 本次交接文档提交，基于 `8a760c4` |
-| 远端状态 | 推送结果见 `PROJECT_SESSION_SUMMARY.md` §13.8（用户 D8 已授权本轮验证后推送） |
+| 本地提交 | `e520860` → `1122268` → `f063914`（审计修复 + 交付包）→ `a3338e1`（文档）→ `3aac82d`（用户裁定 D1–D4 落地 + 交付包）→ `ba75bb7`（文档）→ `3ccd1cb`（尾项收尾 + 截图 + 交付包）→ 本次交接文档提交，基于 `8a760c4` |
+| 远端状态 | `ba75bb7` 已于第三轮推送；`3ccd1cb` 与本次文档提交按用户指示在本轮推送，结果见 `PROJECT_SESSION_SUMMARY.md` §13.9 |
 | 工作区 | 全部提交，工作区干净 |
 | 同事输入 | `dgy_youshu/` 与 `dgy_youshu-develop_glf.zip` 已于 11-27 按用户要求移入回收站，**不再跟踪、不再合并** |
-| 交付包 | **已按本轮源码重建并从解压目录验证**：前端 `main-CUWwS57U.js` / `main-R3oxKPKN.css`，`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74`（第三轮后端无改动），ZIP 122 项 / 31,336,440 字节 |
-| 当前状态 | 附件五模块已逐项审计并落地；用户裁定的 D1–D5 已全部实现；剩余为 D7（后端分页契约）与 3 个页面的同款静默回落（见 §9 剩余事项） |
+| 交付包 | **已按本轮源码重建并从解压目录验证**：前端 `main-XzXVHf6P.js` / `main-R3oxKPKN.css`，`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74`（第三、四轮后端无改动），ZIP 122 项 / 31,336,474 字节 |
+| 当前状态 | 附件五模块已逐项审计并落地；用户裁定的 D1–D5 已全部实现；全仓静默回落清零；开发实例已与代码一致；剩余为其余截图全量重拍、README 截图表分组、D6/D7（见 §9 剩余事项） |
 
 ## 3. 跑起来
 
@@ -118,15 +118,15 @@ npm run dev -- --host 127.0.0.1 --port 5200   # 当前验收入口，代理到 8
 - 每批至少跑 `npx tsc --noEmit` + `npm run build`，涉及交互的批次在本机浏览器实测后再提交。
 - 交付前在用户本机 Docker 验证 → 提交 → 推送 GitHub（本项目既有节奏）。
 
-## 9. 当前交接状态（2026-12-01 第三轮：用户裁定 D1–D8 落地）
+## 9. 当前交接状态（2026-12-01 第四轮收尾；第三轮裁定落地见「用户裁定与落地」）
 
 完整原始需求与五模块验收清单：`C:\Users\Administrator\.codex\attachments\55091c29-229d-4303-bbd5-964373d134ad\已粘贴的文本.txt`，末尾一句「这些都一致了吗？」已在第二轮逐项回答（见下文与 `PROJECT_SESSION_SUMMARY.md` §13.7）。接手时请将该附件与本节一起阅读；**附件中与 ToG 裁定冲突的条目（积分解锁、转 CRM、接口计费）以用户裁定为准，不要再补回来。**
 
 ### Git 与服务
 
 - 分支 `main`。提交序列：`e520860`（业务代码）→ `1122268`（上一轮交接文档）→ `f063914`（第二轮审计修复 + 交付包）→ `a3338e1`（第二轮文档）→ `3aac82d`（第三轮 D1–D4 落地 + 交付包）→ 本次交接文档提交。
-- 推送：用户已指示（D8）在本轮修改完成、验证、重打交付包后 `git fetch` 核对远端再推送 `origin/main`。推送结果记录在 `PROJECT_SESSION_SUMMARY.md` §13.8。
-- 本地 Compose 项目 `youshu-local`（API `127.0.0.1:8080`、MySQL `127.0.0.1:3307`）与 Vite `127.0.0.1:5200` 在跑。**`youshu-local-api-1` 仍是 12:07 构建的旧镜像**（早于 `f063914` 的后端文案修复），开发库里的历史审计行也带旧文案；要让开发实例与代码一致，执行 `docker compose -p youshu-local up -d --build`，历史行可用账号菜单的「恢复演示数据」清理或接受其保留。`youshu-test` 与 `youshu-verify-takeover` 均已 `down`。
+- 推送：`ba75bb7` 已于第三轮推送（`8a760c4..ba75bb7`）；`3ccd1cb` 与本次文档提交按用户第四轮指示推送，结果见 `PROJECT_SESSION_SUMMARY.md` §13.9。
+- 本地 Compose 项目 `youshu-local`（API `127.0.0.1:8080`、MySQL `127.0.0.1:3307`）与 Vite `127.0.0.1:5200` 在跑；**API 镜像已于第四轮重建（17:45），开发库旧审计行已清理**，开发实例与代码一致。`youshu-test` 与 `youshu-verify-takeover` 均已 `down`。
 
 ### 对「这些都一致了吗」的回答
 
@@ -190,16 +190,25 @@ npm run dev -- --host 127.0.0.1 --port 5200   # 当前验收入口，代理到 8
 | D7 | 未裁定（上一轮已列） | 保持现状：列表接口全量拉取、前端过滤 |
 | D8 | 完成、验证、重打后 `git fetch` 核对再推送 | 见 `PROJECT_SESSION_SUMMARY.md` §13.8 |
 
+### 第四轮收尾（12-01 晚，提交 `3ccd1cb`，文档提交另计）
+
+用户指示把尾项收干净，四项全部完成：
+
+1. **剩余 3 处静默回落全部去掉**：`CompanyDetailPage`（`companyRows = companyData.rows`；读不到企业时进入「企业数据服务暂不可用」态并带「重试」；政策/预警/服务记录任一不可用时顶部出现次级错误条，可重试）、`BusinessHallPage`（删 `sampleCompanies`，复用已有 `PageSection error/onRetry`）、`BusinessInvestigatePage`（删 `sampleTasks`，`PageSection` 接错误条）。**全仓 `rows.length === 0 ? seed` 模式已清零。** 开发实例与交付实例均验证：断网 → 错误条 + 重试 / 不可用态；放行后重试恢复；企业详情的次级错误条在企业重试后出现、点其重试后清除。
+2. **开发实例已重建**：`docker compose -p youshu-local up -d --build`，API 镜像 17:45 构建，`demo-login` 返回 `快捷登录账号`。**开发库清理**（用户授权）：`mysqldump` 备份 `op_log`+`auth_session` 到 `C:\Users\Administrator\ego\youshu-takeover-20261201\backup_oplog_authsession_before_cleanup.sql`（8.8 MB）后，在事务里把 `op_log.actor` 32,280 行 `本地演示管理员`→`快捷登录账号`、`action` 27+1 行 `演示登录(校验失败)`→`快捷登录…`、`object_id` 29 行同步；删除 `auth_session` 25 条旧用户名孤儿会话。清理后 `op_log` 含「演示」0 行，`/member/log` 操作人列为「快捷登录账号」。**坑：容器内 `mysql` 客户端默认字符集不是 utf8mb4，`LIKE '%演示%'` 会查成 0 行——必须 `--default-character-set=utf8mb4` 且 SQL 用 UTF-8 文件传入。**
+3. **截图重拍（从解压目录的交付实例，1440×900，DPR 1）**：9 张页面图 —— `company-detail`（新 9 大类结构）、`project-clues`（阶段看板，无积分条/双 Tab）、`interface-monitoring`（3 Tab 无计费列）、`business-investigate`、`clue-detail`（掩码默认态）、`project-sensitive-phone`（点「查看完整号码」后的明文态）、`logs`、`log-statistics`（操作人「快捷登录账号」）、`company-search`（培育特征推荐）。5 张总览拼图**原地替换**受影响缩略图（Admin / Opportunity / Investment / Details / Workflow），Admin 标签「接口监控」→「接口监测」按原标签参数（13px、(88,100,122)）重绘。README：接口监测说明与「快捷登录账号」描述同步。**坑：`Emulation.setDeviceMetricsOverride` 不跨 `ego-browser nodejs` 进程保留，每个脚本开头都要重设，否则截出 1904×922。**
+4. **交付包**：`main-XzXVHf6P.js`，`app.jar` 不变，ZIP 122 项 / 31,336,474 字节；解压目录 `youshu-verify-takeover` 验证：加载新 hash、次级错误条流程正常、**31 路由泄露扫描 0 问题**。
+
 ### 剩余事项
 
-1. **同款静默回落还剩 3 处**（用户 D4 只点名 3 页，以下未动，需用户决定是否一并去掉）：`CompanyDetailPage.tsx:133`（企业详情读不到企业时用 mock 企业渲染）、`BusinessHallPage.tsx:53`（`usingSampleCompanies`）、`BusinessInvestigatePage.tsx:23`（`usingSampleTasks`）。`ProjectCluesPage` 的同款已随 D1 删除。
-2. **开发实例刷新**：`docker compose -p youshu-local up -d --build`，否则 `/member/log` 仍显示旧后端写入的「本地政务演示管理员」历史行。
-3. **截图**：`docs/screenshots/` 未重拍。若存在项目线索、接口监测、商机摸排相关截图，现已过时（无积分条/双 Tab、标题与列变化、「转 CRM」字样）。
-4. **D6 / D7** 待裁定。
-5. 「门店装修」名称偏 SaaS 词汇，用户 ToG 裁定未提及，保留。
+1. **其余 38 张页面截图仍是 12-01 导航重构前拍的**（侧栏为旧四模块布局、账号显示「本地演示管理员」、底部「本地数据演示环境」）。本轮只重拍了用户点名的 4 页与同轮改动直接波及的 5 页。全量重拍需要逐张复现拍摄状态（地图绘制中、结果抽屉、表单弹窗、通知抽屉等约 12 张有状态图），建议单独立项。
+2. **README 截图表的分组标题与五模块导航不符**（如「商机洞察」标题下放的是人员管理/操作日志/接口监测等平台管理页面）。本轮未动结构。
+3. **开发库里有两张死表** `project_wallet`、`project_unlock`（早期积分设计遗留；当前 Java、`schema.sql`、交付 SQL 均无引用，交付包不含）。未删除。
+4. D6（非上海城市首页恒空）、D7（后端列表筛选/分页契约）仍待裁定。
+5. 「门店装修」名称偏 SaaS 词汇，未动。
 
 ### 接手待办
 
-1. 先问用户剩余事项 1 是否一并处理，再动那 3 页。
+1. 向用户确认是否全量重拍其余截图、是否修正 README 截图表分组。
 2. 任何前端/后端改动后，走「`tsc` → `vite build --emptyOutDir false`（先分批删 `dist/assets`）→ 同步 `site-final` → 后端有改动则容器 `mvn clean package` → `build-zip.py` → 解压目录 Compose 验证」。
-3. 如需精确对图，重拍受影响截图并更新 README 图库。
+3. 拍截图一律在脚本开头 `Emulation.setDeviceMetricsOverride({width:1440,height:900,deviceScaleFactor:1})`，并先 `localStorage.removeItem("DEMO_TABS")` 保证页签栏干净。
