@@ -49,9 +49,8 @@ export function BusinessHallPage() {
 function CityHall({ city }: { city: string }) {
   const companies = useBusinessCollection({ key: "youshu-match-companies", seed: companySeed, apiCollection: "matchCompanies" });
   const models = useBusinessCollection({ key: "youshu-opportunity-models", seed: modelSeed, apiCollection: "opportunityModels" });
-  const [sampleCompanies, setSampleCompanies] = useState<MatchCompany[]>(companySeed);
-  const usingSampleCompanies = companies.source !== "loading" && companies.rows.length === 0;
-  const companyRows = usingSampleCompanies ? sampleCompanies : companies.rows;
+  // 不再在后端为空/异常时静默回落内置数据（与全仓一致）；下方 PageSection 已接错误条 + 重试。
+  const companyRows = companies.rows;
   const localModels = models.rows.filter(row => row.city === city);
   const [modelId, setModelId] = useState("");
   const model = localModels.find(row => row.id === modelId) ?? localModels[0];
@@ -98,11 +97,6 @@ function CityHall({ city }: { city: string }) {
   }
 
   async function markContact(row: MatchCompany) {
-    if (usingSampleCompanies) {
-      setSampleCompanies(current => current.map(item => item.id === row.id ? { ...item, contacted: !item.contacted } : item));
-      toast.success(row.contacted ? "已取消联系标记" : "已标记为已联系");
-      return;
-    }
     try {
       await companies.updateRecord(row.id, { contacted: !row.contacted });
       toast.success(row.contacted ? "已取消联系标记" : "已标记为已联系");

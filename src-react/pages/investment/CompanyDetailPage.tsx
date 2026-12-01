@@ -31,7 +31,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { DataTable, type DataColumn } from "@/../src/components/shared/DataTable";
 import { companies, policies, migrationEnterprises, visitRecords } from "../../../src/data/mock.js";
 import { useBusinessCollection } from "@/lib/useBusinessCollection";
-import { NativeSelect, PageHeading, PageSection, SectionTabs, StatusValue } from "@/pages/PagePrimitives";
+import { InlineError, NativeSelect, PageHeading, PageSection, SectionTabs, StatusValue } from "@/pages/PagePrimitives";
 import { CompanySummary } from "./companySummary";
 import {
   companyBiddingRecords,
@@ -130,7 +130,11 @@ export function CompanyDetailPage() {
   const riskData = useBusinessCollection<Row>({ key: "youshu-migration-detail", seed: migrationEnterprises as Row[], apiCollection: "migrationWarnings" });
   const serviceData = useBusinessCollection<Row>({ key: "youshu-visits-detail", seed: visitRecords as Row[], apiCollection: "visitRecords" });
   const loading = companyData.loading || policyData.loading || riskData.loading || serviceData.loading;
-  const companyRows = companyData.source !== "loading" && companyData.rows.length === 0 ? companies as Row[] : companyData.rows;
+  // 政策/预警/服务记录任一不可用时，在页面顶部透出错误条与重试（企业主体仍可查看）。
+  const secondaryFailure = [policyData, riskData, serviceData].find((collection) => collection.source === "unavailable");
+  const retrySecondary = () => { void policyData.refresh(); void riskData.refresh(); void serviceData.refresh(); };
+  // 不再在后端为空/异常时静默回落内置数据（与全仓一致）：读不到企业时走下方不可用/未找到态并可重试。
+  const companyRows = companyData.rows;
   const company = companyRows.find((item) => String(item.id) === id);
   const profile = company ? companyProfile(company) : null;
   const localCity = String(company?.city ?? "上海市");
@@ -198,12 +202,15 @@ export function CompanyDetailPage() {
   if (!company || !enterpriseDetail) {
     return (
       <div className="business-page">
-        <PageHeading title="企业详情" description="企业全景档案与产业服务记录" />
+        <PageHeading title="企业详情" description="企业全景档案与产业服务记录" source={companyData.source} />
         <PageSection>
           <div className="business-empty-hint">
             <strong>{loading ? "正在加载企业档案" : companyData.source === "unavailable" ? "企业数据服务暂不可用" : "未找到该企业档案"}</strong>
             <span>{loading ? "正在读取企业信息，请稍候。" : companyData.error || "企业编号不存在，或该档案已调整为其他访问方式。"}</span>
-            <Button variant="outline" onClick={() => navigate("/subsidy/index")}>返回企业查询</Button>
+            <div className="business-detail-actions">
+              {companyData.source === "unavailable" && <Button onClick={() => void companyData.refresh()}>重试</Button>}
+              <Button variant="outline" onClick={() => navigate("/subsidy/index")}>返回企业查询</Button>
+            </div>
           </div>
         </PageSection>
       </div>
@@ -308,6 +315,7 @@ export function CompanyDetailPage() {
   return (
     <div className="business-page company-detail-page" ref={pageRef}>
       <PageHeading title="企业详情" description="企业工商档案、经营动态与产业服务画像" actions={<><Button variant="outline" onClick={() => navigate("/subsidy/index")}><ArrowLeft data-icon="inline-start" />返回企业查询</Button><Button onClick={() => navigate("/myCampus/visitManage/index", { state: { company: company.name } })}>创建走访工单</Button></>} />
+      <InlineError message={secondaryFailure ? secondaryFailure.error || "部分关联数据暂不可用，请稍后重试" : undefined} onRetry={retrySecondary} />
       <CompanySummary row={enterpriseDetail} />
       <section className="company-summary-carousel" aria-label="企业服务摘要">
         <Button variant="ghost" size="icon" aria-label="上一组摘要" onClick={() => setSummaryStart((current) => (current + summaryCards.length - 1) % summaryCards.length)}><ArrowLeft /></Button>

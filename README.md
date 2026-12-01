@@ -108,7 +108,7 @@
 | 操作日志 | [查看截图](docs/screenshots/features/logs.png) |
 | 操作日志统计 | [查看截图](docs/screenshots/features/log-statistics.png) |
 | 系统与门户配置 | [查看截图](docs/screenshots/features/system-settings.png) |
-| 数据服务与接口监控 | [查看截图](docs/screenshots/features/interface-monitoring.png) |
+| 接口监测（调用记录 / 已开通接口 / 接口密钥） | [查看截图](docs/screenshots/features/interface-monitoring.png) |
 
 #### 详情与流程状态
 
@@ -206,7 +206,7 @@ TENCENT_MAP_SECRET_KEY=
 
 ### 五类内置政务角色测试说明
 
-默认演示入口以受限配置的本地演示管理员身份进入，方便浏览全模块。人员记录提供园区专员和只读领导视角的组织样例。要验证真实角色差异，请在人员管理中新建具有登录账号的成员并从角色列表分配以下角色。设置个人测试密码后，首次密码登录须强制修改。
+默认快捷登录入口以受限配置的「快捷登录账号」（界面显示为政务工作人员）身份进入，方便浏览全模块。人员记录提供园区专员和只读领导视角的组织样例。要验证真实角色差异，请在人员管理中新建具有登录账号的成员并从角色列表分配以下角色。设置个人测试密码后，首次密码登录须强制修改。
 
 | 角色 | 建议测试方式 | 权限边界 |
 | --- | --- | --- |
