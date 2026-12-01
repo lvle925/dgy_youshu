@@ -252,7 +252,7 @@ class WorkspaceFlowsTest {
     void auditAndSettingsAreReadBackFromDatabase() throws Exception {
         MockHttpSession owner = demo();
         update(owner, "investigationTasks", "M001", Map.of("status", "已完成"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.history[0].operator").value("本地演示管理员"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.history[0].operator").value("快捷登录账号"));
         mvc.perform(get("/api/records/investigationTasks").session(owner))
             .andExpect(jsonPath("$[0].history[0].to").value("已完成"));
         var script = Map.of("opening", "验收开场", "qa", "验收问答", "ending", "验收结束");

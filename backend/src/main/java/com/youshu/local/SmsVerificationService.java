@@ -141,7 +141,7 @@ public class SmsVerificationService {
     private void requireDemoDelivery(String destination) {
         if (!isDemoDestination(destination)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "尚未配置真实短信服务，请使用本地演示账号或账号密码登录");
+                    "尚未接入短信服务，请使用快捷登录或账号密码登录");
         }
     }
 

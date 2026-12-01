@@ -5,6 +5,24 @@ export type DetailSection = {
   children: Array<{ key: string; label: string; count: number }>;
 };
 
+/** 稳定哈希：同一组输入始终得到同一结果，用于生成可复现的按企业区分的演示数据。 */
+export function stableHash(...parts: string[]) {
+  let hash = Array.from(parts.join("|")).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 0);
+  // 末位雪崩：连续 ID（C10001…）只在最后一个字符不同，直接用多项式值会得到相邻的键，排序后分布失效。
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x7feb352d) >>> 0;
+  hash ^= hash >>> 15;
+  hash = Math.imul(hash, 0x846ca68b) >>> 0;
+  hash ^= hash >>> 16;
+  return hash >>> 0;
+}
+
+/** 工商经营范围的标准兜底文案：按行业生成足够长的多项目文本，使“展开/收起”折叠真实生效。 */
+export function defaultBusinessScope(industry: string) {
+  const field = industry && industry !== "产业" ? industry : "产业技术";
+  return `从事${field}领域内的技术开发、技术咨询、技术服务、技术转让；${field}相关产品的研发、生产、销售及售后服务；信息系统集成服务；数据处理服务；会议及展览服务；企业管理咨询；货物进出口；技术进出口；供应链管理服务。（依法须经批准的项目，经相关部门批准后方可开展经营活动）`;
+}
+
 export const companyDetailSections: DetailSection[] = [
   {
     key: "basic",
@@ -126,11 +144,31 @@ export const shareholders = [
   { id: "sh-2", name: "上海澄远创业投资合伙企业（有限合伙）", type: "企业法人", share: "32%", contribution: "384 万元" },
 ];
 
-export const newsRows = [
-  { id: "news-1", date: "2026-10-18", title: "企业智能制造产线完成阶段性升级", channel: "产业观察", sentiment: "正面" },
-  { id: "news-2", date: "2026-09-26", title: "企业与高校联合实验室开展技术交流", channel: "园区动态", sentiment: "正面" },
-  { id: "news-3", date: "2026-08-04", title: "新一代工业视觉平台进入试点应用", channel: "企业资讯", sentiment: "正面" },
+const newsTopics = [
+  "智能制造产线完成阶段性升级",
+  "与高校联合实验室开展技术交流",
+  "新一代核心产品进入试点应用",
+  "入选市级重点产业发展名录",
+  "完成年度研发投入加计扣除申报",
+  "产业链上下游协作项目签约落地",
+  "获评区级企业技术中心",
+  "参与制定行业团体标准",
 ];
+const newsChannels = ["产业观察", "园区动态", "企业资讯", "政务公开"];
+
+/** 按企业生成 3 条新闻舆情：标题、来源与日期随企业变化，日期按时间倒序。 */
+export function companyNewsRows(company: CompanyRecord) {
+  const base = stableHash(String(company.id), "news");
+  const shortName = String(company.shortName ?? company.name ?? "企业");
+  const startMonth = 7 + (base % 6);
+  return Array.from({ length: 3 }, (_, index) => ({
+    id: `${company.id}-news-${index + 1}`,
+    date: `2026-${String(startMonth - index * 3).padStart(2, "0")}-${String(2 + ((base + index * 7) % 26)).padStart(2, "0")}`,
+    title: `${shortName}${newsTopics[(base + index) % newsTopics.length]}`,
+    channel: newsChannels[(base + index) % newsChannels.length],
+    sentiment: "正面",
+  }));
+}
 
 export const biddingRows = [
   { id: "bid-1", date: "2026-10-21", name: "智能制造产线视觉检测系统采购项目", buyer: "上海临港产业发展有限公司", amount: "860 万元", status: "中标" },
@@ -174,10 +212,49 @@ export function companyBiddingRecords(companyId: string | number, industry: stri
   });
 }
 
-export const licenseRows = [
-  { id: "lic-1", name: "增值电信业务经营许可", number: "沪B2-2026-0148", authority: "上海市通信管理局", issued: "2026-04-12", validUntil: "2031-04-11" },
-  { id: "lic-2", name: "质量管理体系认证", number: "QMS-310115-6821", authority: "上海质量认证中心", issued: "2025-12-03", validUntil: "2028-12-02" },
+const industryLicenses: Record<string, [string, string]> = {
+  生物医药: ["药品生产许可证", "上海市药品监督管理局"],
+  生命健康: ["医疗器械经营许可证", "上海市药品监督管理局"],
+  集成电路: ["集成电路设计企业认定证书", "上海市经济和信息化委员会"],
+  人工智能: ["信息系统安全等级保护备案证明", "上海市公安局网络安全保卫总队"],
+  软件信息: ["软件企业评估证书", "上海市经济和信息化委员会"],
+  数字经济: ["数据安全管理能力认证证书", "上海市经济和信息化委员会"],
+  高端装备: ["特种设备制造许可证", "上海市市场监督管理局"],
+  智能制造: ["智能制造能力成熟度评估证书", "上海市经济和信息化委员会"],
+  新能源: ["排污许可证", "上海市生态环境局"],
+  新材料: ["安全生产许可证", "上海市应急管理局"],
+};
+const generalLicenses: Array<[string, string]> = [
+  ["质量管理体系认证", "上海质量认证中心"],
+  ["进出口货物收发货人备案", "上海海关"],
+  ["检验检测机构资质认定", "上海市市场监督管理局"],
+  ["信息安全管理体系认证", "上海质量认证中心"],
+  ["环境管理体系认证", "上海质量认证中心"],
+  ["职业健康安全管理体系认证", "上海质量认证中心"],
 ];
+
+/** 按企业生成 2 条行政许可：首条与行业对应，第二条、证书编号与有效期随企业变化。 */
+export function companyLicenseRows(company: CompanyRecord) {
+  const base = stableHash(String(company.id), "license");
+  const industry = String(company.industry ?? "产业");
+  const [firstName, firstAuthority] = industryLicenses[industry] ?? ["经营场所备案证明", "上海市市场监督管理局"];
+  const [secondName, secondAuthority] = generalLicenses[base % generalLicenses.length];
+  return [firstName, secondName].map((name, index) => {
+    const key = stableHash(String(company.id), name);
+    const issuedYear = 2023 + (key % 3);
+    const month = String(1 + (key % 9)).padStart(2, "0");
+    const day = String(10 + (key % 18)).padStart(2, "0");
+    const serial = String(100000 + (key % 899999));
+    return {
+      id: `${company.id}-lic-${index + 1}`,
+      name,
+      number: index === 0 ? `沪证字第${serial}号` : `3101${serial.slice(0, 4)}-${serial.slice(-4)}`,
+      authority: index === 0 ? firstAuthority : secondAuthority,
+      issued: `${issuedYear}-${month}-${day}`,
+      validUntil: `${issuedYear + 5}-${month}-${day}`,
+    };
+  });
+}
 
 export const patentRows = [
   { id: "pat-1", name: "一种面向复杂工况的视觉识别方法及系统", type: "发明专利", number: "CN202410381926.2", status: "授权", date: "2025-08-19" },
@@ -188,12 +265,23 @@ export const trademarkRows = [
   { id: "tm-1", name: "榕萌智造", number: "第 78124015 号", category: "第 9 类", status: "注册公告", date: "2025-05-21" },
 ];
 
-export const softwareCopyrightRows = Array.from({ length: 11 }, (_, index) => ({
-  id: `soft-${index + 1}`,
-  name: ["设备运行监测平台", "智能质检数据分析系统", "产业协同管理平台", "工业视觉算法管理软件"][index % 4] + ` V${Math.floor(index / 4) + 1}.0`,
-  number: `2026SR${String(118204 + index * 173).padStart(6, "0")}`,
-  date: `202${5 - Math.floor(index / 4)}-${String((index % 9) + 1).padStart(2, "0")}-18`,
-}));
+const softwareTopics = [
+  "设备运行监测平台", "智能质检数据分析系统", "产业协同管理平台", "算法模型管理软件",
+  "生产计划排程系统", "供应链协同管理软件", "服务工单管理系统", "能耗分析与优化平台",
+  "数据可视化分析系统", "移动端巡检应用软件", "研发项目管理系统",
+];
+
+/** 按企业生成 11 条软件著作权：名称带行业前缀且按企业错位取题，避免所有企业完全一致。 */
+export function companySoftwareCopyrightRows(company: CompanyRecord) {
+  const base = stableHash(String(company.id), "software");
+  const industry = String(company.industry ?? "产业");
+  return Array.from({ length: 11 }, (_, index) => ({
+    id: `${company.id}-soft-${index + 1}`,
+    name: `${industry}${softwareTopics[(base + index) % softwareTopics.length]} V${Math.floor(index / 4) + 1}.0`,
+    number: `2026SR${String(118204 + ((base * 173 + index * 137) % 880000)).padStart(6, "0")}`,
+    date: `202${5 - Math.floor(index / 4)}-${String((index % 9) + 1).padStart(2, "0")}-18`,
+  }));
+}
 
 export const financialRows = [
   { id: "fin-2023", year: "2023 年", revenue: "286 万元", tax: "8.6 万元", research: "24 万元", staff: "18 人" },
@@ -260,7 +348,7 @@ export function companyProfile(company: CompanyRecord) {
   const projectDemand = String(company.projectDemand ?? ["厂房空间", "研发办公", "产业合作", "融资服务", "人才招聘"][index % 5]);
   const projectClue = String(company.projectClue ?? ["计划扩产", "拟迁入", "新增投资", "项目落地"][index % 4]);
   const legalRepresentative = String(company.legalRepresentative ?? company.contact ?? ["林知远", "周敏", "陈静", "李明"][index % 4]);
-  const product = String(company.products ?? `${industry}产品与技术服务`);
+  const product = String(company.products ?? `${industry}相关产品与技术服务，涵盖${["系统集成", "软件平台", "运维保障", "技术咨询"][index % 4]}、${["方案设计", "设备供应", "数据服务", "培训支持"][index % 4]}及配套解决方案`);
   const tax = Number(company.taxAmount ?? Math.round(revenue * 0.045 * 10) / 10);
   return { revenue, researchRatio, researchExpense, researchStaff, researchStaffRatio: staff ? researchStaff / staff * 100 : 0, strategicIndustry, developmentZone, projectDemand, projectClue, legalRepresentative, product, tax, supplyChain: String(company.supplyChain ?? industry), address: String(company.address ?? ""), businessAddress: String(company.businessAddress ?? company.address ?? "") };
 }
@@ -271,13 +359,24 @@ export function companyFinancialTrend(company: CompanyRecord) {
 }
 
 
+/** 按政策与企业联合哈希稳定抽取获批企业：数量与金额都随「政策 × 企业」变化，避免所有企业得到同一组结果。 */
 export function policyApprovals(policy: CompanyRecord, companies: CompanyRecord[]) {
   const count = Math.max(0, Number(policy.companies) || 0);
   if (!count || !companies.length) return [];
-  const policyNumber = Array.from(String(policy.id)).reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return Array.from({ length: Math.min(count, companies.length) }, (_, index) => {
-    const company = companies[(policyNumber + index) % companies.length];
-    const amount = [12, 18, 25, 32, 45][(policyNumber + index) % 5];
-    return { id: `${policy.id}-${company.id}`, companyId: company.id, name: String(company.name), district: String(company.district ?? ""), amount, date: String(policy.date ?? "2026-01-01") };
-  });
+  const policyId = String(policy.id);
+  const cap = Math.min(count, companies.length);
+  const size = Math.min(cap, 4 + (stableHash(policyId, "size") % Math.min(12, Math.max(1, cap - 3))));
+  return companies
+    .map((company) => ({ company, key: stableHash(policyId, String(company.id)) }))
+    .sort((left, right) => left.key - right.key)
+    .slice(0, size)
+    .map(({ company, key }) => ({
+      id: `${policy.id}-${company.id}`,
+      companyId: company.id,
+      name: String(company.name),
+      district: String(company.district ?? ""),
+      amount: [12, 18, 25, 32, 45, 60][key % 6],
+      date: `${2023 + (key % 4)}-${String(1 + (key % 12)).padStart(2, "0")}-${String(1 + (key % 28)).padStart(2, "0")}`,
+    }))
+    .sort((left, right) => String(left.companyId).localeCompare(String(right.companyId)));
 }

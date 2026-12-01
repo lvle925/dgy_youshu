@@ -84,7 +84,7 @@ public class MemberSecurityController {
 
     private WorkspaceAccess.Principal requireAccountAdministrator(HttpSession session) {
         var principal = requireMemberEditor(session);
-        if (!principal.administrator() && !principal.role().equals("系统管理员") && !principal.role().equals("本地政务演示管理员"))
+        if (!principal.administrator() && !principal.role().equals("系统管理员") && !principal.role().equals(WorkspaceAccess.DEMO_ROLE))
             throw WorkspaceAccess.denied("账号解锁、重置密码和强制下线由系统管理员执行");
         return principal;
     }

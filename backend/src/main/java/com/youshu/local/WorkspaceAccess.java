@@ -90,10 +90,13 @@ public class WorkspaceAccess {
         if (updated == 0) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "登录会话已失效，请重新登录");
         session.setMaxInactiveInterval(timeout * 60);
         if (Boolean.TRUE.equals(session.getAttribute("demo")))
-            return new Principal(username, "demo", "本地政务演示管理员", false, demoPermissions(), "", "ALL_PARKS", List.of(), "", false,
-                "本地政务演示管理员", "政府演示单位", watermarkEnabled(), timeout);
+            return new Principal(username, "demo", DEMO_ROLE, false, demoPermissions(), "", "ALL_PARKS", List.of(), "", false,
+                "政务工作人员", "政务服务单位", watermarkEnabled(), timeout);
         return resolve(username);
     }
+
+    /** 快捷登录账号的内置角色标识，仅在 MemberSecurityController 的管理员判定中使用，不对用户展示。 */
+    static final String DEMO_ROLE = "快捷登录内置角色";
 
     void registerSession(HttpSession session, String username) {
         int timeout = sessionTimeoutMinutes();

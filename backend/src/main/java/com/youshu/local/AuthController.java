@@ -153,22 +153,22 @@ public class AuthController {
                                                                         HttpServletRequest req) {
         String identity = body.getOrDefault("phone", "");
         try {
-            if (!demoLoginEnabled) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "本地演示登录未启用");
+            if (!demoLoginEnabled) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "快捷登录未启用");
             if (!sms.demoPhone().equals(identity)) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "演示账号不正确");
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "快捷登录账号不正确");
             }
             HttpSession session = req.getSession(false);
             if (session == null) req.getSession(true);
             else req.changeSessionId();
-            req.getSession(true).setAttribute("user", "本地演示管理员");
+            req.getSession(true).setAttribute("user", "快捷登录账号");
             req.getSession(true).setAttribute("demo", true);
-            access.registerSession(req.getSession(true), "本地演示管理员");
-            audit.record(access.current(req.getSession(true)), "认证", "演示登录", "账号", "本地演示管理员", null,
+            access.registerSession(req.getSession(true), "快捷登录账号");
+            audit.record(access.current(req.getSession(true)), "认证", "快捷登录", "账号", "快捷登录账号", null,
                 Map.of("status", "已建立会话"), "成功", req, 0);
-            return Map.of("user", "本地演示管理员", "demo", "true");
+            return Map.of("user", "快捷登录账号", "demo", "true");
         } catch (ResponseStatusException failure) {
             if (!Boolean.TRUE.equals(req.getAttribute("audit.recorded"))) {
-                audit.recordLoginAttempt(identity, "演示登录校验失败", "失败",
+                audit.recordLoginAttempt(identity, "快捷登录校验失败", "失败",
                     Map.of("httpStatus", failure.getStatusCode().value()), req);
             }
             throw failure;
@@ -195,12 +195,12 @@ public class AuthController {
             HttpSession session = req.getSession(false);
             if (session == null) req.getSession(true);
             else req.changeSessionId();
-            req.getSession(true).setAttribute("user", "本地演示管理员");
+            req.getSession(true).setAttribute("user", "快捷登录账号");
             req.getSession(true).setAttribute("demo", true);
-            access.registerSession(req.getSession(true), "本地演示管理员");
+            access.registerSession(req.getSession(true), "快捷登录账号");
             audit.record(access.current(req.getSession(true)), "认证", "短信验证码登录", "账号", phone, null,
                 Map.of("status", "已建立会话"), "成功", req, 0);
-            return Map.of("user", "本地演示管理员", "demo", "true");
+            return Map.of("user", "快捷登录账号", "demo", "true");
         } catch (ResponseStatusException failure) {
             if (!Boolean.TRUE.equals(req.getAttribute("audit.recorded"))) {
                 audit.recordLoginAttempt(phone, "短信验证码登录失败", "失败",

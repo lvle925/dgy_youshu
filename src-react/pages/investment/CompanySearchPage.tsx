@@ -101,9 +101,15 @@ function matchesFilter(row: Row, key: string, value: string) {
 export function CompanySearchPage() {
   const enqueue = useReportExport();
   const location = useLocation();
-  const initialState = location.state as { keyword?: string; preset?: string; park?: string } | null;
+  const initialState = location.state as { keyword?: string; preset?: string; park?: string; region?: string } | null;
   const [keyword, setKeyword] = useState(() => String(initialState?.keyword ?? ""));
-  const [filters, setFilters] = useState<Record<string, string>>(() => initialState?.park ? { park: initialState.park } : {} as Record<string, string>);
+  // 园区/街镇「更多跳转」带入的筛选条件：园区名匹配 park，街镇只有行政区域故匹配 region。
+  const [filters, setFilters] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    if (initialState?.park) initial.park = initialState.park;
+    if (initialState?.region) initial.region = initialState.region;
+    return initial;
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [compare, setCompare] = useState<Row[]>([]);
   const [batchOpen, setBatchOpen] = useState(false);
@@ -116,7 +122,7 @@ export function CompanySearchPage() {
   const [recommendationOffset, setRecommendationOffset] = useState(0);
   const [resultType, setResultType] = useState("all");
   const [sort, setSort] = useState("relevance");
-  const [searched, setSearched] = useState(Boolean(initialState?.keyword || initialState?.preset || initialState?.park));
+  const [searched, setSearched] = useState(Boolean(initialState?.keyword || initialState?.preset || initialState?.park || initialState?.region));
   const data = useBusinessCollection<Row>({ key: "youshu-company-search", seed: companies as Row[], apiCollection: "companyArchives" });
   const navigate = useNavigate();
   const searchRows = data.source !== "loading" && data.rows.length === 0 ? companies as Row[] : data.rows;
@@ -255,7 +261,7 @@ export function CompanySearchPage() {
 
       {!hasSearch ? <div className="company-search-landing">
         <section className="company-quick-section"><header><div><h2>热门功能推荐</h2><p>快速进入常用企业服务</p></div></header><div className="company-quick-grid">{quickActions.map((item) => <button type="button" key={item.action} onClick={() => selectQuickAction(item.action)}><span><Building2 /></span><strong>{item.title}</strong><small>{item.description}</small><ArrowRight /></button>)}</div></section>
-        <section className="company-recommendation-section"><header><div><h2>优质企业推荐</h2><p>根据企业发展标签与经营情况整理</p></div><Button variant="outline" size="sm" disabled={recommendationRows.length < 2} onClick={() => { setRecommendationOffset((current) => current + 1); }}>换一批</Button></header><div className="company-recommendation-tabs" role="tablist">{recommendedTabs.map((tab) => <button type="button" role="tab" aria-selected={activeRecommendation === tab} className={activeRecommendation === tab ? "is-active" : ""} key={tab} onClick={() => { setActiveRecommendation(tab); setRecommendationOffset(0); }}>{tab}</button>)}</div><div className="company-recommendation-grid">{recommendedBatch.map((row) => <article key={row.id}><div className="company-recommendation-mark">{String(row.name).slice(0, 1)}</div><button type="button" className="business-link" onClick={() => navigate(`/subsidy/company/${row.id}`)}>{row.shortName ?? row.name}</button><p>{row.industry} · {row.district}</p><div>{companyTags(row).slice(0, 2).map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</div></article>)}</div></section>
+        <section className="company-recommendation-section"><header><div><h2>优质企业推荐</h2><p>根据企业发展标签与经营情况整理</p></div><Button variant="outline" size="sm" disabled={recommendationRows.length < 2} onClick={() => { setRecommendationOffset((current) => current + 5); }}>换一批</Button></header><div className="company-recommendation-tabs" role="tablist">{recommendedTabs.map((tab) => <button type="button" role="tab" aria-selected={activeRecommendation === tab} className={activeRecommendation === tab ? "is-active" : ""} key={tab} onClick={() => { setActiveRecommendation(tab); setRecommendationOffset(0); }}>{tab}</button>)}</div><div className="company-recommendation-grid">{recommendedBatch.map((row) => <article key={row.id}><div className="company-recommendation-mark">{String(row.name).slice(0, 1)}</div><button type="button" className="business-link" onClick={() => navigate(`/subsidy/company/${row.id}`)}>{row.shortName ?? row.name}</button><p>{row.industry} · {row.district}</p><div>{companyTags(row).slice(0, 2).map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</div></article>)}</div></section>
       </div> : <section className="company-search-results"><header className="company-results-heading"><div><h2>检索结果</h2><p>匹配到 {resultType === "product" ? activeProducts.length : resultType === "company" ? filteredCompanies.length : filteredCompanies.length + activeProducts.length} 条信息</p></div><div className="company-result-actions"><NativeSelect label="排序方式" value={sort} onChange={setSort} options={[{ value: "relevance", label: "综合排序" }, { value: "social", label: "社保人数优先" }, { value: "capital", label: "注册资本优先" }]} /><Button variant="ghost" onClick={clearSearch}><X data-icon="inline-start" />清空条件</Button></div></header>
         {activeConditions.length > 0 && <div className="business-chip-row">{activeConditions.map(([key, value]) => <button key={key} type="button" className="chip-filter-selected-chip" onClick={() => updateFilter(key, "")}>{filterGroups.flatMap((group) => group.fields).find((field) => field.key === key)?.label ?? (key === "recent" ? "成立时间" : key === "reachable" ? "触达资源" : key)}：{value}<X aria-hidden="true" /></button>)}</div>}
         <div className="company-result-tabs" role="tablist"><button type="button" role="tab" aria-selected={resultType === "all"} className={resultType === "all" ? "is-active" : ""} onClick={() => setResultType("all")}>全部 <Badge variant="secondary">{filteredCompanies.length + activeProducts.length}</Badge></button><button type="button" role="tab" aria-selected={resultType === "company"} className={resultType === "company" ? "is-active" : ""} onClick={() => setResultType("company")}>查企业 <Badge variant="secondary">{filteredCompanies.length}</Badge></button><button type="button" role="tab" aria-selected={resultType === "product"} className={resultType === "product" ? "is-active" : ""} onClick={() => setResultType("product")}>查产品 <Badge variant="secondary">{activeProducts.length}</Badge></button></div>

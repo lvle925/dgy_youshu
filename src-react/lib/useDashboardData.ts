@@ -25,7 +25,8 @@ export function useDashboardData() {
   const { city } = useCurrentCity();
   const policies = useBusinessCollection({ key: "dashboard-policies", seed: initialPolicies, apiCollection: "policies" });
   const projects = useBusinessCollection({ key: "dashboard-projects", seed: initialProjects, apiCollection: "clues" });
-  return useMemo(() => {
+  const retry = () => { void policies.refresh(); void projects.refresh(); };
+  const data = useMemo(() => {
     const localPolicies = policies.rows.filter(row => regionMatches(row.district ?? "", city));
     const localProjects = projects.rows.filter(row => regionMatches(row.targetCity ?? (/^D0\d{2}$/.test(row.id) && row.park ? "上海市" : row.region) ?? "", city));
     const years = [2024, 2025, 2026];
@@ -53,8 +54,14 @@ export function useDashboardData() {
       name: district,
       ...Object.fromEntries(years.map(year => [year, localPolicies.filter(row => regionMatches(row.district ?? "", district) && row.date?.startsWith(String(year))).length])),
     }));
-    const hotPolicyRank = localPolicies.filter(row => Number(row.hot) > 0)
-      .map(row => ({ id: row.id, name: row.name, value: Number(row.hot) })).sort((a, b) => b.value - a.value).slice(0, 8);
-    return { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank };
-  }, [city, policies.rows, projects.rows]);
+    const hotPolicies = localPolicies.filter(row => Number(row.hot) > 0)
+      .map(row => ({ id: row.id, name: row.name, value: Number(row.hot) })).sort((a, b) => b.value - a.value);
+    // 「访问总量」为全部政策浏览量之和；榜单只展示前 8 条，但口径不应随之截断。
+    const totalVisits = hotPolicies.reduce((sum, row) => sum + row.value, 0);
+    // 任一集合不可用即视为首页数据不可用，由页面透出错误条与重试，而不是静默显示 0。
+    const sources = [policies.source, projects.source];
+    const source = sources.includes("unavailable") ? "unavailable" : sources.includes("loading") ? "loading" : policies.source;
+    return { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank: hotPolicies.slice(0, 8), hotPolicyCount: hotPolicies.length, totalVisits, source, error: policies.error || projects.error };
+  }, [city, policies.rows, policies.source, policies.error, projects.rows, projects.source, projects.error]);
+  return { ...data, retry };
 }

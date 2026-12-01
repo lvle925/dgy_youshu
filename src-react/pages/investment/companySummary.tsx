@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,32 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SpatialMap, type GeoPosition } from "@/components/SpatialMap";
-import { companyProfile } from "@/lib/companyDetailData";
+import { companyProfile, defaultBusinessScope } from "@/lib/companyDetailData";
 import { api } from "../../../src/api.js";
 
 type CompanyRow = Record<string, unknown> & { id: string | number };
+
+/** 两行截断的长文本：仅当内容真实溢出时才显示「展开/收起」，短文本不出按钮。 */
+function ClampText({ value }: { value: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || expanded) return;
+    const measure = () => setOverflowing(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [value, expanded]);
+  return (
+    <>
+      <span ref={ref} className={expanded ? undefined : "company-fact-clamp"}>{value}</span>
+      {overflowing && <Button variant="link" size="sm" onClick={() => setExpanded((current) => !current)}>{expanded ? "收起" : "展开"}</Button>}
+    </>
+  );
+}
 
 export function CompanySummary({ row }: { row: CompanyRow }) {
   const [locationOpen, setLocationOpen] = useState(false);
@@ -32,10 +54,8 @@ export function CompanySummary({ row }: { row: CompanyRow }) {
     ["注册地址", address],
     ["经营地址", businessAddress],
     ["主营产品", profile.product],
-    ["经营范围", String(row.businessScope ?? `从事${row.industry ?? "产业"}领域内的技术开发、技术咨询、技术服务与技术转让，相关产品的研发、销售及维护。`)],
+    ["经营范围", String(row.businessScope ?? defaultBusinessScope(String(row.industry ?? "产业")))],
   ] as const;
-  const [productsOpen, setProductsOpen] = useState(false);
-  const [scopeOpen, setScopeOpen] = useState(false);
 
   async function openLocation() {
     setLocationOpen(true);
@@ -80,17 +100,14 @@ export function CompanySummary({ row }: { row: CompanyRow }) {
         <dl className="company-profile-facts">
           {facts.map(([label, value]) => {
             const expandable = label === "主营产品" || label === "经营范围";
-            const expanded = label === "主营产品" ? productsOpen : scopeOpen;
-            const setExpanded = label === "主营产品" ? setProductsOpen : setScopeOpen;
             const showLocation = label === "经营地址";
             return (
               <div className="company-profile-fact" key={label}>
                 <dt>{label}</dt>
-                <dd data-expanded={expanded || undefined}>
+                <dd>
                   {showLocation && <MapPin aria-hidden="true" />}
-                  <span className={expandable && !expanded ? "company-fact-clamp" : undefined}>{value}</span>
+                  {expandable ? <ClampText key={value} value={value} /> : <span>{value}</span>}
                   {showLocation && <Button variant="link" size="sm" onClick={() => void openLocation()}>地图定位</Button>}
-                  {expandable && <Button variant="link" size="sm" onClick={() => setExpanded(!expanded)}>{expanded ? "收起" : "展开"}</Button>}
                 </dd>
               </div>
             );

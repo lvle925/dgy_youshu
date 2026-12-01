@@ -4,6 +4,12 @@ import { api } from "../../src/api.js";
 export type CollectionSource = "loading" | "server" | "local" | "unavailable";
 export type BusinessRecord = { id: string | number; [key: string]: unknown };
 
+/** fetch 在网络层失败时抛的是 TypeError（如「Failed to fetch」），统一转为业务口径，避免英文技术文案直出页面。 */
+function describeFailure(cause: unknown) {
+  if (cause instanceof TypeError) return "数据服务暂不可用，请稍后重试";
+  return cause instanceof Error ? cause.message : "数据服务暂不可用";
+}
+
 function readCache<T extends BusinessRecord>(key: string) {
   try {
     const value = localStorage.getItem(key);
@@ -57,7 +63,7 @@ export function useBusinessCollection<T extends BusinessRecord>({
       updateSource("server");
     } catch (cause) {
       setRows([]);
-      setError(cause instanceof Error ? cause.message : "数据服务暂不可用");
+      setError(describeFailure(cause));
       updateSource("unavailable");
     }
   }, [apiCollection, key, seed, updateSource]);
@@ -81,7 +87,7 @@ export function useBusinessCollection<T extends BusinessRecord>({
       .catch((cause: unknown) => {
         if (!active) return;
         setRows([]);
-        setError(cause instanceof Error ? cause.message : "数据服务暂不可用");
+        setError(describeFailure(cause));
         updateSource("unavailable");
       });
     return () => {

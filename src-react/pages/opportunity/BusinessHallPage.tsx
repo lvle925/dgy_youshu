@@ -14,7 +14,14 @@ import { FormDialog, FormField, NativeSelect, PageHeading, PageSection, SearchFi
 import { companies as archivedCompanies } from "../../../src/data/mock.js";
 
 type MatchCompany = { id: string; name: string; industry: string; city: string; capital: string; park?: string; tags: string[]; score: number; contact?: string; contacted?: boolean };
-type Model = { id: string; city: string; name: string; rules: string[]; minimum: number; updated: string };
+type Model = { id: string; city: string; name: string; rules: string[]; minimum: number; updated: string; description?: string };
+
+/** 模型描述优先取模型自带说明；否则按启用的规则组装，避免所有卡片共用同一句文案。 */
+function describeModel(model: Pick<Model, "rules" | "minimum">) {
+  const signals = model.rules.slice(0, 3);
+  if (!signals.length) return "结合产业方向、企业经营和项目线索筛选目标企业。";
+  return `依据${signals.join("、")}${model.rules.length > 3 ? `等 ${model.rules.length} 类信号` : "信号"}筛选目标企业${model.minimum ? `，匹配度不低于 ${model.minimum} 分` : ""}。`;
+}
 const companySeed: MatchCompany[] = archivedCompanies.map((row, index) => ({
   id: String(row.id),
   name: String(row.name),
@@ -106,7 +113,7 @@ function CityHall({ city }: { city: string }) {
     <PageHeading title="商机大厅" description={city + " · 按招商模型筛选企业并维护联系记录"} source={companies.source}
       actions={<ActionButton action="新增" onClick={() => edit(false)}><Plus data-icon="inline-start" />新建模型</ActionButton>} />
     <PageSection title="招商模型" error={companies.error || models.error} onRetry={() => { void companies.refresh(); void models.refresh(); }}>
-      <div className="hall-model-grid">{(localModels.length ? localModels : [{ id: "default", name: city + "产业精准招商模型", city, updated: "2026-11-20", rules: [], minimum: 0 }]).map((item) => <button type="button" key={item.id} className="hall-model-card" data-active={(model?.id ?? "default") === item.id} onClick={() => setModelId(item.id)}><strong>{item.name}</strong><span>更新日期 {item.updated} · 覆盖地区 {item.city}</span><b>{cityCompanies.length} 家企业</b><small>结合产业方向、企业经营和项目线索筛选目标企业。</small></button>)}</div>
+      <div className="hall-model-grid">{(localModels.length ? localModels : [{ id: "default", name: city + "产业精准招商模型", city, updated: "2026-11-20", rules: [], minimum: 0 }]).map((item) => <button type="button" key={item.id} className="hall-model-card" data-active={(model?.id ?? "default") === item.id} onClick={() => setModelId(item.id)}><strong>{item.name}</strong><span>更新日期 {item.updated} · 覆盖地区 {item.city}</span><b>{cityCompanies.length} 家企业</b><small>{item.description ?? describeModel(item)}</small></button>)}</div>
       <div className="model-summary">
         <div><span className="model-summary-icon"><Target /></span><div>
           <strong>{model?.name ?? city + "产业精准招商模型"}</strong>

@@ -2,7 +2,7 @@ import { useDashboardData } from "@/lib/useDashboardData";
 import { useBusinessCollection } from "@/lib/useBusinessCollection";
 import { useReportExport } from "@/app/ReportQueue";
 import { useCurrentCity } from "@/app/CityContext";
-import { NativeSelect } from "@/pages/PagePrimitives";
+import { InlineError, NativeSelect } from "@/pages/PagePrimitives";
 import { ActionButton, allowsRoute, usePrincipal } from "@/app/AccessContext";
 import { isShanghaiArea, regionMatches } from "@/lib/cityData";
 import { SpatialMap } from "@/components/SpatialMap";
@@ -110,7 +110,7 @@ function MetricCard({ title, value, detail, children, ticker = false, tone = 'se
 }
 
 export default function HomeDashboard() {
-  const { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank } = useDashboardData();
+  const { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank, hotPolicyCount, totalVisits, source, error, retry } = useDashboardData();
   const { setCity } = useCurrentCity();
   const [selectedCity, setSelectedCity] = useState(city);
   useEffect(() => { setSelectedCity(city); }, [city]);
@@ -148,6 +148,7 @@ export default function HomeDashboard() {
 
 
 
+      <InlineError message={source === "unavailable" ? error || "首页数据服务暂不可用，请稍后重试" : undefined} onRetry={retry} />
       <section className="dashboard-bento-kpi" aria-label="首页数据概览">
         <MetricCard title="政策总数据" icon="policy" value={localPolicies.length} tone="primary" onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={<span>区级政策 <strong>{localPolicies.filter(row => row.level === "区级").length}</strong><span className="metric-divider" />各类扶持 <strong>{localPolicies.reduce((sum, row) => sum + (Number(row.companies) || 0), 0).toLocaleString()}</strong> 家次</span>}>
           <span className="dashboard-kpi-note"><span className="status-led" />{city}</span>
@@ -155,7 +156,7 @@ export default function HomeDashboard() {
         <MetricCard title="补贴企业金额" icon="folder" value={`${localPolicies.reduce((sum, row) => sum + Number((row as any).amount || 0), 0).toLocaleString()} 万元`} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={<span>覆盖企业 <strong>{localPolicies.reduce((sum, row) => sum + Number(row.companies || 0), 0).toLocaleString()}</strong> 家次</span>}>
           <span className="dashboard-kpi-note is-success"><span className="status-led" />政策扶持金额</span>
         </MetricCard>
-        <MetricCard title="访问总量" icon="shield" value={hotPolicyRank.reduce((sum, row) => sum + row.value, 0)} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={<span>热门政策 <strong>{hotPolicyRank.length}</strong> 项</span>}>
+        <MetricCard title="访问总量" icon="shield" value={totalVisits.toLocaleString()} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={<span>热门政策 <strong>{hotPolicyCount}</strong> 项</span>}>
           <span className="dashboard-kpi-note"><span className="status-led" />政策浏览量</span>
         </MetricCard>
       </section>

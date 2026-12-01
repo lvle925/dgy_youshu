@@ -9,8 +9,6 @@ import {
   Network,
 } from "lucide-react";
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
   Legend,
   Line,
@@ -39,16 +37,18 @@ import {
   companyBiddingRecords,
   companyChanges,
   companyDetailSections,
-  licenseRows,
-  newsRows,
+  companyLicenseRows,
+  companyNewsRows,
+  companySoftwareCopyrightRows,
   patentRows,
   shareholders,
-  softwareCopyrightRows,
   trademarkRows,
   companyProfile,
   companyContactRecords,
   companyFinancialTrend,
+  defaultBusinessScope,
   policyApprovals,
+  stableHash,
 } from "@/lib/companyDetailData";
 
 type Row = Record<string, any> & { id: string | number };
@@ -90,14 +90,15 @@ function makeReceivedPolicies(source: Row[], company: Row | undefined, companies
   return source.flatMap((policy) => policyApprovals(policy, companies).filter((row) => String(row.companyId) === String(company.id)).map((row) => ({ id: row.id, name: String(policy.name), type: String(policy.type ?? ""), level: String(policy.level ?? ""), amount: `${row.amount} 万元`, year: String(row.date).slice(0, 4) })));
 }
 
-function makeCompetitorPolicies(companyName: string): DetailRow[] {
-  return ["集成电路", "生物医药", "人工智能", "新能源", "高端装备"].map((industry, index) => ({
+/** 竞品政策：5 条扶持计划的「关联说明」按本企业行业判断是否「行业相近」。 */
+function makeCompetitorPolicies(industry: string): DetailRow[] {
+  return ["集成电路", "生物医药", "人工智能", "新能源", "高端装备"].map((field, index) => ({
     id: `competitor-${index + 1}`,
-    industry,
-    name: `${industry}企业创新发展扶持计划`,
+    industry: field,
+    name: `${field}企业创新发展扶持计划`,
     amount: `${[120, 300, 80, 500, 200][index]} 万元`,
     beneficiary: ["上海澄远科技有限公司", "浦江新材发展有限公司", "华域智能系统有限公司", "临港能源创新中心", "科创智造（上海）有限公司"][index],
-    match: industry === "高端装备" ? "行业相近" : "同区域参考",
+    match: field === industry ? "行业相近" : "同区域参考",
   }));
 }
 
@@ -139,7 +140,7 @@ export function CompanyDetailPage() {
   const filteredEligiblePolicies = eligiblePolicies.filter((row) => (!policyType || row.type === policyType) && (!policyLevel || row.level === policyLevel));
   const receivedPolicyRows = makeReceivedPolicies(policyData.rows, company, companyRows);
   const filteredReceivedPolicies = receivedPolicyRows.filter((row) => (!policyType || row.type === policyType) && (!policyLevel || row.level === policyLevel));
-  const competitorRows = makeCompetitorPolicies(String(company?.name ?? "企业"));
+  const competitorRows = makeCompetitorPolicies(String(company?.industry ?? "产业"));
   const supplyNodes = companyRows.filter((item) => String(item.id) !== String(company?.id)).slice(0, 4).map((item, index) => ({ id: String(item.id), name: String(item.name), role: index < 2 ? "上游供应商" : "下游客户", region: String(item.district ?? ""), park: String(item.park ?? ""), product: companyProfile(item).product, direction: index < 2 ? "上游" : "下游" }));
   const supplierRegions = [...new Set(supplyNodes.map((item) => item.region).filter(Boolean))];
   const supplierParks = [...new Set(supplyNodes.map((item) => item.park).filter(Boolean))];
@@ -147,10 +148,27 @@ export function CompanyDetailPage() {
   const upstreamCount = supplyNodes.filter((item) => item.direction === "上游").length;
   const downstreamCount = supplyNodes.filter((item) => item.direction === "下游").length;
   const filteredSupply = supplyNodes.filter((item) => (!supplyRegion || item.region === supplyRegion) && (!supplyPark || item.park === supplyPark) && (!supplyProduct || item.product === supplyProduct));
-  const enterpriseDetail = company && profile ? { ...company, legalRepresentative: profile.legalRepresentative, products: profile.product, businessScope: company.businessScope ?? `从事${company.industry ?? "产业"}领域内的技术开发、技术咨询、技术服务与技术转让，相关产品的研发、销售及维护。` } : null;
+  const enterpriseDetail = company && profile ? { ...company, legalRepresentative: profile.legalRepresentative, products: profile.product, businessScope: company.businessScope ?? defaultBusinessScope(String(company.industry ?? "产业")) } : null;
   const risk = riskData.rows.find((item) => item.name === company?.name);
   const services = serviceData.rows.filter((item) => item.company === company?.name);
-  const changeRows = companyChanges.map((row, index) => ({ ...row, id: `${company?.id}-change-${index + 1}`, after: index === 0 ? String(company?.regCapital ?? "待补充") : index === 2 ? String(profile?.legalRepresentative ?? "待补充") : index === 3 ? String(company?.address ?? "待补充") : index === 4 ? String(company?.name ?? "待补充") : row.after }));
+  // 工商变更的「变更前」与日期同样按企业生成，避免所有企业显示同一家公司的前身信息。
+  const companyHash = stableHash(String(company?.id ?? ""), "changes");
+  const shiftMonths = (date: string, months: number) => { const [year, month, day] = date.split("-").map(Number); const total = year * 12 + (month - 1) - months; return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`; };
+  const streetPool = ["祖冲之路 1500 号", "金科路 2966 号", "桂平路 333 号", "哈雷路 866 号", "宜山路 900 号", "莘建东路 201 号"];
+  const changeRows = companyChanges.map((row, index) => {
+    const capital = Number.parseFloat(String(company?.regCapital ?? "0").replace(/,/g, "")) || 800;
+    const before = index === 0 ? `${Math.max(50, Math.round(capital * 0.67 / 10) * 10)} 万元`
+      : index === 2 ? ["周明", "陈建国", "王志强", "刘建华"][companyHash % 4]
+      : index === 3 ? `${company?.city ?? "上海市"}${company?.district ?? "浦东新区"}${streetPool[(companyHash + index) % streetPool.length]}`
+      : index === 4 ? `${company?.shortName ?? "企业"}信息技术有限公司`
+      : row.before;
+    const after = index === 0 ? String(company?.regCapital ?? "待补充") : index === 2 ? String(profile?.legalRepresentative ?? "待补充") : index === 3 ? String(company?.address ?? "待补充") : index === 4 ? String(company?.name ?? "待补充") : row.after;
+    return { ...row, id: `${company?.id}-change-${index + 1}`, date: shiftMonths(row.date, companyHash % 24), before, after };
+  });
+  const branchRow = company ? { id: `${company.id}-branch-1`, name: `${company.shortName ?? company.name}${company.district ?? "浦东新区"}分公司`, leader: ["周敏", "陈静", "王磊", "李明"][companyHash % 4], address: `${company.city ?? "上海市"}${company.district ?? "浦东新区"}${streetPool[companyHash % streetPool.length]}`, status: "在营" } : null;
+  const newsList = company ? companyNewsRows(company) : [];
+  const licenseList = company ? companyLicenseRows(company) : [];
+  const softwareRows = company ? companySoftwareCopyrightRows(company) : [];
   const financeTrend = company ? companyFinancialTrend(company) : [];
   const financeRows = financeTrend.map((row) => ({ id: row.year, year: `${row.year} 年`, revenue: `${row.revenue} 万元`, tax: `${row.tax} 万元`, research: `${row.research} 万元`, staff: `${row.staff} 人` }));
   const contactList = company ? companyContactRecords(company) : [];
@@ -256,15 +274,15 @@ export function CompanyDetailPage() {
       case "shareholders":
         return <DataTable columns={[{ key: "name", header: "股东名称" }, { key: "type", header: "股东类型" }, { key: "share", header: "持股比例", sortable: true }, { key: "contribution", header: "认缴出资" }]} data={companyShareholders as DetailRow[]} />;
       case "branches":
-        return <DataTable columns={[{ key: "name", header: "分支机构" }, { key: "leader", header: "负责人" }, { key: "address", header: "登记地址" }, { key: "status", header: "登记状态", cell: (row) => <StatusValue value={row.status} /> }]} data={[{ id: "branch-1", name: `${company.shortName ?? company.name}浦东分公司`, leader: "周敏", address: "上海市浦东新区科苑路 88 号", status: "在营" }]} />;
+        return <DataTable columns={[{ key: "name", header: "分支机构" }, { key: "leader", header: "负责人" }, { key: "address", header: "登记地址" }, { key: "status", header: "登记状态", cell: (row) => <StatusValue value={row.status} /> }]} data={branchRow ? [branchRow] : []} />;
       case "news":
-        return <DataTable columns={[{ key: "date", header: "发布时间", sortable: true }, { key: "title", header: "新闻标题" }, { key: "channel", header: "信息来源" }, { key: "sentiment", header: "舆情倾向", cell: (row) => <StatusValue value={row.sentiment} /> }]} data={newsRows as DetailRow[]} />;
+        return <DataTable columns={[{ key: "date", header: "发布时间", sortable: true }, { key: "title", header: "新闻标题" }, { key: "channel", header: "信息来源" }, { key: "sentiment", header: "舆情倾向", cell: (row) => <StatusValue value={row.sentiment} /> }]} data={newsList as DetailRow[]} />;
       case "bidding":
-        return <DataTable columns={[{ key: "date", header: "发布日期", sortable: true }, { key: "name", header: "项目名称", cell: (row) => <button className="business-link" onClick={() => setBiddingDetail(row)}>{row.name}</button> }, { key: "buyer", header: "采购单位" }, { key: "amount", header: "项目金额" }, { key: "status", header: "项目状态", cell: (row) => <StatusValue value={row.status} /> }]} data={companyBids as DetailRow[]} />;
+        return <DataTable columns={[{ key: "date", header: "发布日期", sortable: true }, { key: "name", header: "项目名称", cell: (row) => <button className="business-link" onClick={() => setBiddingDetail(row)}>{row.name}</button> }, { key: "buyer", header: "采购单位" }, { key: "amount", header: "项目金额" }, { key: "status", header: "项目状态", cell: (row) => <StatusValue value={row.status} /> }]} data={companyBids as DetailRow[]} openRowDetails={false} />;
       case "equity":
         return <div className="company-equity-tree"><div className="company-equity-root"><strong>{company.name}</strong><span>企业主体</span></div><div className="company-equity-branch">{(companyShareholders as DetailRow[]).map((row) => <article key={row.id}><span className="company-equity-line" /><Network /><strong>{row.name}</strong><Badge variant="outline">持股 {row.share}</Badge><small>{row.type}</small></article>)}</div><p>股权穿透展示至直接股东层级，关联关系按登记信息汇总。</p></div>;
       case "licenses":
-        return <DataTable columns={[{ key: "name", header: "许可 / 资质名称" }, { key: "number", header: "证书编号" }, { key: "authority", header: "发证机关" }, { key: "issued", header: "发证日期" }, { key: "validUntil", header: "有效期至" }]} data={licenseRows as DetailRow[]} />;
+        return <DataTable columns={[{ key: "name", header: "许可 / 资质名称" }, { key: "number", header: "证书编号" }, { key: "authority", header: "发证机关" }, { key: "issued", header: "发证日期" }, { key: "validUntil", header: "有效期至" }]} data={licenseList as DetailRow[]} />;
       case "supply-chain":
         return <div className="company-supply-workspace"><div className="business-toolbar"><NativeSelect label="地区" value={supplyRegion} onChange={setSupplyRegion} options={supplierRegions} /><NativeSelect label="园区" value={supplyPark} onChange={setSupplyPark} options={supplierParks} /><NativeSelect label="产品服务" value={supplyProduct} onChange={setSupplyProduct} options={supplierProducts} /><Button variant="outline" onClick={() => setSupplyExpanded(true)}><Maximize2 data-icon="inline-start" />全屏查看</Button></div><div className="company-supply-tags">{supplierProducts.map((product) => <Button key={product} size="sm" variant={supplyProduct === product ? "secondary" : "outline"} onClick={() => setSupplyProduct(supplyProduct === product ? "" : product)}>{product}</Button>)}</div><div className="company-supply-grid"><div className="company-supply-center"><Building2 /><strong>{company.shortName ?? company.name}</strong><small>{company.industry} · 企业主体</small></div><div className="company-supply-list">{suppliers.map((node) => <article key={node.id} data-direction={node.direction}><span>{node.direction}</span><strong>{node.name}</strong><small>{node.region} · {node.product}</small></article>)}{!suppliers.length && <DetailEmpty label="供应链节点" />}</div></div><DataTable columns={[{ key: "direction", header: "链路方向" }, { key: "name", header: "关联企业" }, { key: "region", header: "地区" }, { key: "product", header: "产品服务" }]} data={suppliers as DetailRow[]} openRowDetails={false} /></div>;
       case "received":
@@ -273,11 +291,11 @@ export function CompanyDetailPage() {
       case "competitor":
         return <DataTable columns={[{ key: "industry", header: "产业方向" }, { key: "name", header: "政策项目" }, { key: "amount", header: "单笔最高资助" }, { key: "beneficiary", header: "参考企业" }, { key: "match", header: "关联说明" }]} data={competitorRows} />;
       case "patents":
-        return <DataTable columns={[{ key: "name", header: "专利名称", cell: (row) => <button className="business-link" onClick={() => setPatentDetail(row)}>{row.name}</button> }, { key: "type", header: "专利类型" }, { key: "number", header: "申请 / 专利号" }, { key: "status", header: "法律状态", cell: (row) => <StatusValue value={row.status} /> }, { key: "date", header: "授权日期", sortable: true }]} data={companyPatents as DetailRow[]} />;
+        return <DataTable columns={[{ key: "name", header: "专利名称", cell: (row) => <button className="business-link" onClick={() => setPatentDetail(row)}>{row.name}</button> }, { key: "type", header: "专利类型" }, { key: "number", header: "申请 / 专利号" }, { key: "status", header: "法律状态", cell: (row) => <StatusValue value={row.status} /> }, { key: "date", header: "授权日期", sortable: true }]} data={companyPatents as DetailRow[]} openRowDetails={false} />;
       case "trademarks":
         return <DataTable columns={[{ key: "name", header: "商标名称" }, { key: "number", header: "注册号" }, { key: "category", header: "国际分类" }, { key: "status", header: "商标状态" }, { key: "date", header: "注册公告日期" }]} data={companyTrademarkRows as DetailRow[]} />;
       case "software-copyright":
-        return <DataTable columns={[{ key: "name", header: "软件名称" }, { key: "number", header: "登记号" }, { key: "date", header: "登记日期", sortable: true }]} data={softwareCopyrightRows as DetailRow[]} />;
+        return <DataTable columns={[{ key: "name", header: "软件名称" }, { key: "number", header: "登记号" }, { key: "date", header: "登记日期", sortable: true }]} data={softwareRows as DetailRow[]} />;
       case "financial-data":
         return <div className="company-finance-content"><div className="company-finance-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={financeTrend} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--border)" /><XAxis dataKey="year" tickLine={false} axisLine={false} /><YAxis yAxisId="amount" tickLine={false} axisLine={false} /><YAxis yAxisId="tax" orientation="right" tickLine={false} axisLine={false} /><Tooltip /><Legend /><Line yAxisId="amount" type="monotone" dataKey="revenue" name="营收（万元）" stroke="#18529A" strokeWidth={2.4} dot={{ r: 3 }} /><Line yAxisId="tax" type="monotone" dataKey="tax" name="纳税（万元）" stroke="#C69A47" strokeWidth={2.4} dot={{ r: 3 }} /><Line yAxisId="amount" type="monotone" dataKey="research" name="研发费用（万元）" stroke="#7D9E8A" strokeWidth={2} dot={{ r: 3 }} /></LineChart></ResponsiveContainer></div><DataTable columns={[{ key: "year", header: "年度" }, { key: "revenue", header: "营业收入" }, { key: "tax", header: "纳税金额" }, { key: "research", header: "研发费用" }, { key: "staff", header: "研发人员" }]} data={financeRows} /></div>;
       case "contacts":

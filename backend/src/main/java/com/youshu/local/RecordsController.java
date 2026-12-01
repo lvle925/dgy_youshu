@@ -494,7 +494,7 @@ public class RecordsController {
             jdbc.update("DELETE FROM member_account WHERE member_id=?", id);
             return;
         }
-        if (!username.matches("[\\p{L}\\p{N}_.@-]{3,100}") || username.equals("本地演示管理员")
+        if (!username.matches("[\\p{L}\\p{N}_.@-]{3,100}") || username.equals("快捷登录账号")
             || jdbc.queryForObject("SELECT COUNT(*) FROM local_account WHERE username=?", Integer.class, username) > 0
             || jdbc.queryForObject("SELECT COUNT(*) FROM member_account WHERE username=? AND member_id<>?", Integer.class, username, id) > 0)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "登录账号无效或已被使用");
