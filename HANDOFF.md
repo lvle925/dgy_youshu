@@ -7,19 +7,19 @@
 
 ## 1. 项目一句话
 
-「有数计划 · 政务招商与安商稳商工作台」：React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui(base-nova) + Recharts 前端，Spring Boot + MySQL 8.4 后端。面向政府委办局、园区管委会内部使用，权限为岗位授权模式。**⚠ 需求存在冲突：12-01 附件要求对标原版 SaaS 补回「积分解锁 / 已解锁项目 Tab / 转 CRM / 接口计费」，而更早的方向要求「纯 ToG、清理积分/充值/CRM 表达」。当前代码两者并存（积分解锁之上再叠加「授权查看明文 + 审计」），在用户裁定前不要单方面增删任何一边，见 §9 待决事项 D1。**视觉体系「霁蓝鎏金 + 空间感 Bento」，设计 token 在 `src-react/globals.css` 与 `src-react/business-pages.css`。
+「有数计划 · 政务招商与安商稳商工作台」：React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui(base-nova) + Recharts 前端，Spring Boot + MySQL 8.4 后端。面向政府委办局、园区管委会内部使用，**纯 ToG 岗位授权模式（12-01 用户已裁定：无积分/解锁/CRM/计费等商业化表达，联系方式走「授权查看明文 + 审计留痕」单门禁）**。视觉体系「霁蓝鎏金 + 空间感 Bento」，设计 token 在 `src-react/globals.css` 与 `src-react/business-pages.css`。
 
-## 2. 当前状态（2026-12-01 第二轮更新）
+## 2. 当前状态（2026-12-01 第三轮更新）
 
 | 项 | 值 |
 | --- | --- |
 | 仓库 / 分支 | https://github.com/lvle925/dgy_youshu ，`main` |
-| 本地提交 | `e520860` → `1122268` → `f063914`（审计修复 + 交付包重建）→ 本次交接文档提交，基于 `8a760c4` |
-| 远端状态 | `origin/main` 仍在 `8a760c4`，本地领先 4 个提交，**尚未推送 GitHub**，等待用户确认 |
+| 本地提交 | `e520860` → `1122268` → `f063914`（审计修复 + 交付包）→ `a3338e1`（文档）→ `3aac82d`（用户裁定 D1–D4 落地 + 交付包）→ 本次交接文档提交，基于 `8a760c4` |
+| 远端状态 | 推送结果见 `PROJECT_SESSION_SUMMARY.md` §13.8（用户 D8 已授权本轮验证后推送） |
 | 工作区 | 全部提交，工作区干净 |
 | 同事输入 | `dgy_youshu/` 与 `dgy_youshu-develop_glf.zip` 已于 11-27 按用户要求移入回收站，**不再跟踪、不再合并** |
-| 交付包 | **已按本轮源码重建并从解压目录验证**：前端 `main-DhaeXS9m.js` / `main-Q_-p-f_F.css`，`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74`，ZIP 122 项 / 31,336,882 字节 |
-| 当前状态 | 附件五模块已逐项审计，UI 层全部落地；本轮修掉 13 项前端缺陷 + 后端审计日志演示文案泄露；剩余为需用户裁定的口径问题，见 §9「待用户决定」 |
+| 交付包 | **已按本轮源码重建并从解压目录验证**：前端 `main-CUWwS57U.js` / `main-R3oxKPKN.css`，`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74`（第三轮后端无改动），ZIP 122 项 / 31,336,440 字节 |
+| 当前状态 | 附件五模块已逐项审计并落地；用户裁定的 D1–D5 已全部实现；剩余为 D7（后端分页契约）与 3 个页面的同款静默回落（见 §9 剩余事项） |
 
 ## 3. 跑起来
 
@@ -118,15 +118,15 @@ npm run dev -- --host 127.0.0.1 --port 5200   # 当前验收入口，代理到 8
 - 每批至少跑 `npx tsc --noEmit` + `npm run build`，涉及交互的批次在本机浏览器实测后再提交。
 - 交付前在用户本机 Docker 验证 → 提交 → 推送 GitHub（本项目既有节奏）。
 
-## 9. 当前交接状态（2026-12-01 第二轮：接手审计 → 修复 → 交付包重建）
+## 9. 当前交接状态（2026-12-01 第三轮：用户裁定 D1–D8 落地）
 
-完整原始需求与五模块验收清单：`C:\Users\Administrator\.codex\attachments\55091c29-229d-4303-bbd5-964373d134ad\已粘贴的文本.txt`，末尾一句「这些都一致了吗？」就是本轮要回答的问题。接手时请将该附件与本节一起阅读。
+完整原始需求与五模块验收清单：`C:\Users\Administrator\.codex\attachments\55091c29-229d-4303-bbd5-964373d134ad\已粘贴的文本.txt`，末尾一句「这些都一致了吗？」已在第二轮逐项回答（见下文与 `PROJECT_SESSION_SUMMARY.md` §13.7）。接手时请将该附件与本节一起阅读；**附件中与 ToG 裁定冲突的条目（积分解锁、转 CRM、接口计费）以用户裁定为准，不要再补回来。**
 
 ### Git 与服务
 
-- 分支 `main`。提交序列：`e520860`（业务代码）→ `1122268`（上一轮交接文档）→ `f063914`（本轮审计修复 + 交付包重建）→ 本次交接文档提交。
-- `origin/main` 仍指向 `8a760c4`，本地领先 4 个提交，**尚未推送**，等待用户确认；推送前先 `git fetch` 核对远端是否有他人提交。
-- 本地 Compose 项目 `youshu-local`（API `127.0.0.1:8080`、MySQL `127.0.0.1:3307`）与 Vite `127.0.0.1:5200` 在跑。`youshu-test` 与验证用的 `youshu-verify-takeover` 均已 `down`。
+- 分支 `main`。提交序列：`e520860`（业务代码）→ `1122268`（上一轮交接文档）→ `f063914`（第二轮审计修复 + 交付包）→ `a3338e1`（第二轮文档）→ `3aac82d`（第三轮 D1–D4 落地 + 交付包）→ 本次交接文档提交。
+- 推送：用户已指示（D8）在本轮修改完成、验证、重打交付包后 `git fetch` 核对远端再推送 `origin/main`。推送结果记录在 `PROJECT_SESSION_SUMMARY.md` §13.8。
+- 本地 Compose 项目 `youshu-local`（API `127.0.0.1:8080`、MySQL `127.0.0.1:3307`）与 Vite `127.0.0.1:5200` 在跑。**`youshu-local-api-1` 仍是 12:07 构建的旧镜像**（早于 `f063914` 的后端文案修复），开发库里的历史审计行也带旧文案；要让开发实例与代码一致，执行 `docker compose -p youshu-local up -d --build`，历史行可用账号菜单的「恢复演示数据」清理或接受其保留。`youshu-test` 与 `youshu-verify-takeover` 均已 `down`。
 
 ### 对「这些都一致了吗」的回答
 
@@ -144,10 +144,10 @@ npm run dev -- --host 127.0.0.1 --port 5200   # 当前验收入口，代理到 8
 - 高级筛选 17 个字段里 9 个（研发投入 4 项、项目线索 2 项、战新行业、供应链、营业额等级）筛的是 `companyProfile()` 哈希值，后端 `companyArchives` 没有这些字段。
 - 政策获批明细是抽样展示；「经营企业数」= 注册数 × 92%；「查产品」是按企业合成的 1 条产品；迁移可获批数量是写死的城市映射。
 - 园区「街镇」4 条是前端补充（后端 `parksBuildings` 仅 10 条且无分类字段），10 条真实记录的四类归属也是前端按 ID 查表。
-- 接口计费整页零 API（常量）；新增密钥只存 `localStorage`；门店装修 Logo/二维码为 URL 文本框无上传。
-- 推荐区「潜在 X」Tab 实际筛的是**已持有** X 标签的企业。
+- 接口监测整页零 API（常量）；新增密钥只存 `localStorage`；门店装修 Logo/二维码为 URL 文本框无上传。（第三轮已按 ToG 去掉计费列与金额 KPI）
+- ~~推荐区「潜在 X」Tab 实际筛的是已持有 X 标签的企业。~~ → 第三轮 D3 已改为培育特征筛选。
 
-### 本轮修复（均已在浏览器验证）
+### 第二轮修复（均已在浏览器验证）
 
 前端：
 1. 园区「街镇」Tab 的「查看园区详情」必落「未找到园区」、「更多跳转」带入园区名后企业查询必空 —— `ParkDetailPage` 回落街镇补充数据；街镇改带 `region`（行政区域）筛选，企业查询接受 `region` 入参。
@@ -169,29 +169,37 @@ npm run dev -- --host 127.0.0.1 --port 5200   # 当前验收入口，代理到 8
 工程：
 14. 新增 `deploy/build-zip.py`（根级平铺、正斜杠、不含 `.env`），打包不再手工敲 Python。
 
-### 交付包（已重建并从解压目录验证）
+### 交付包（第三轮已重建并从解压目录验证）
 
-- `deploy/docker-package/frontend/site-final/` 与 `dist` 完全一致：79 个资源，`main-DhaeXS9m.js` / `main-Q_-p-f_F.css`。
-- `deploy/docker-package/backend/app.jar`：容器内 `mvn -q clean package` 产出（含 21 测试），29,134,312 字节，MD5 `7e1a51bd87c503de7d58bba19786ad74`。
-- `deploy/youshu-docker-package.zip`：122 项，31,336,882 字节，`testzip()` 通过，无旧 hash 残留。
-- 验证方式：解压到独立空目录，`docker compose -p youshu-verify-takeover`（5299/3399）启动 → MySQL healthy → 浏览器实际加载 `main-DhaeXS9m.js` → 快捷登录 → `companyArchives 30 / parksBuildings 10 / policies 20 / migrationWarnings 12 / clues 13` → 无 Cookie 访问 401 → **30 个路由泄露扫描 0 命中**。
-- 未重拍 `docs/screenshots/`；README 未改（功能截图口径不受本轮影响，但企业详情页数据已变，如需精确对图需重拍）。
+- `deploy/docker-package/frontend/site-final/` 与 `dist` 完全一致：79 个资源，`main-CUWwS57U.js` / `main-R3oxKPKN.css`。
+- `deploy/docker-package/backend/app.jar`：第二轮在容器内 `mvn -q clean package` 产出（含 21 测试），29,134,312 字节，MD5 `7e1a51bd87c503de7d58bba19786ad74`；第三轮后端无改动，沿用。
+- `deploy/youshu-docker-package.zip`：122 项，31,336,440 字节，`testzip()` 通过，无旧 hash 残留。
+- 验证方式：解压到独立空目录，`docker compose -p youshu-verify-takeover`（5299/3399）启动 → 浏览器实际加载 `main-CUWwS57U.js` → 快捷登录 → **31 个路由泄露扫描（含积分/解锁/CRM/计费词）0 命中** → 项目线索抽屉掩码 `139****3821` → 点「查看完整号码」得明文且审计 +1 → 审计页操作人「快捷登录账号」→ 接口监测表头无计费列。
+- 未重拍 `docs/screenshots/`（`project-clues.png`、`interface-monitoring.png` 等若存在则已过时：项目线索不再有积分条与双 Tab，接口页标题与列已变）；README 未改。
 
-### 待用户决定（接手 AI 不要单方面裁）
+### 用户裁定与落地（12-01 第三轮，提交 `3aac82d`）
 
-| # | 事项 | 现状 | 选项 |
-| --- | --- | --- | --- |
-| D1 | **积分解锁 / 已解锁项目 Tab / 转 CRM / 接口计费 vs 纯 ToG 去商业化** | 12-01 附件明确要求补回这些（对标原版 SaaS）；更早方向要求清除。当前代码两者并存：积分解锁（100/天、10/条、纯 `localStorage`）之上再叠「授权查看明文 + 审计」，形成**双门禁串联**（解锁后号码仍是掩码，需再点一次） | (a) 按附件保留商业化功能，解锁即显示号码并在解锁时写审计；(b) 按 ToG 删除积分/CRM/计费，只留授权查看；(c) 维持现状 |
-| D2 | 企业详情一级角标口径 | 沿用附件写明的 7/28/46（与原版截图一致），但子项之和为 9/32/71，用户一眼可见不一致 | (a) 保持对标原版；(b) 改为子项求和 |
-| D3 | 「潜在高新技术企业」等推荐 Tab 语义 | 现在展示的是**已持有**该标签的企业，与「潜在」相反 | 需给出「潜在」的判定信号（如无该标签但有专利/软著且研发占比 ≥ N%） |
-| D4 | 后端空集合时静默回落内置数据 | `CompanySearchPage:122`、`PolicyPage:76`、`ParksBuildingsPage:39` 三页在后端返回 0 条或不可用时直接用 `mock.js` 渲染且不提示；`BusinessMapPage` 已移除同一模式 | (a) 保持安全网；(b) 与商机地图对齐，改为空态/错误态 |
-| D5 | shadcn `Tabs` 未被使用 | `SectionTabs` 是原生 `<button role="tab">`，全站 20+ 页共用；附件五.2 要求统一 shadcn `Tabs` | (a) 接受（ARIA 完整）；(b) 全站换 shadcn Tabs（回归面大） |
-| D6 | 非上海城市首页恒空 | 顶栏可切北京/江苏/浙江，但数据全是上海，KPI 全 0 且无口径提示 | (a) 首页补「切回上海市」提示（商机地图已有）；(b) 收窄城市列表 |
-| D7 | 后端列表筛选/分页/排序下推 | 当前 `api.list(collection)` 无查询参数全量拉取，前端过滤 | 需先定义 API 契约并保持调用方兼容（上一轮已列） |
-| D8 | 推送 GitHub | 本地领先 4 个提交 | 用户确认后 `git fetch` 核对远端再 `git push` |
+| # | 裁定 | 落地 |
+| --- | --- | --- |
+| D1 | **纯 ToG 交付**（用户原文给了两条让我选一条，我取 ToG，依据：项目定位、早先「清理积分/CRM」指示、D3 的「培育」措辞、D4 去假数据；若本意是另一条，这部分可单独回退） | 项目线索：删积分钱包（100/天、10/条、`localStorage`）、「已解锁项目」Tab、解锁弹窗；联系方式单门禁——列表给服务端掩码，明文只经「查看敏感信息」授权接口（`POST /api/projects/{id}/sensitive-contact`）并写审计（实测审计条目 1→2）。**顺带删除了该页的样例回落路径**：它会把掩码 `*` 替成数字伪造完整号码，且在该模式下绕过授权接口不写审计，与单门禁直接冲突。线索详情页同步。商机摸排「转 CRM」→「转招商跟进」。接口页「接口计费」→「接口监测」：保留调用记录/已开通接口/接口密钥 3 Tab，去掉计费金额、计费单价列与「本月计费金额」KPI（换成「本月调用成功率」）；导航与首页常用功能标签同步。后端无积分/CRM/计费概念，**本轮后端零改动** |
+| D2 | 一级角标 = 子标签实际条数之和 | `CompanyDetailPage` 的 `sections` 改为 children 先求 count 再 sum；实测 9 个大类 9/32/4/52/14/0/0/3/2 全部一致 |
+| D3 | 「潜在 X」排除已持有标签，按行业、规模、专利/研发投入等培育特征筛选 | 新增 `cultivationSignals(row)`（`companyDetailData.ts`）：研发占比 ≥3%、知识产权信号（专利数或研发人员占比 ≥10%）、规模微型/小型/中型、成长信号、综合评分等组合判定；种子数据下 5 个 Tab 各 6–16 家候选，**已持有对应资质 0 家混入**。推荐区副标题改为「按规模、研发投入与知识产权等培育特征筛选，已持有对应资质的企业不在列」；空候选有空态提示 |
+| D4 | 去掉三页静默回落，与商机地图一致 | `CompanySearchPage` / `PolicyPage` / `ParksBuildingsPage` 删除 `rows.length === 0 ? seed` 回落，接 `InlineError` + 重试；园区页的街镇补充改为**仅在后端正常返回（`source === "server"`）且缺街镇类别时**生效，接口异常不再补样例。CDP 断网实测：三页均出现「数据服务暂不可用」错误条与重试，内置数据 0 行；放行后恢复 |
+| D5 | 接受现状 `SectionTabs`，不换 shadcn `Tabs` | 无改动 |
+| D6 | 用户未裁定 | 保持现状（非上海城市首页恒空），需要时再议 |
+| D7 | 未裁定（上一轮已列） | 保持现状：列表接口全量拉取、前端过滤 |
+| D8 | 完成、验证、重打后 `git fetch` 核对再推送 | 见 `PROJECT_SESSION_SUMMARY.md` §13.8 |
+
+### 剩余事项
+
+1. **同款静默回落还剩 3 处**（用户 D4 只点名 3 页，以下未动，需用户决定是否一并去掉）：`CompanyDetailPage.tsx:133`（企业详情读不到企业时用 mock 企业渲染）、`BusinessHallPage.tsx:53`（`usingSampleCompanies`）、`BusinessInvestigatePage.tsx:23`（`usingSampleTasks`）。`ProjectCluesPage` 的同款已随 D1 删除。
+2. **开发实例刷新**：`docker compose -p youshu-local up -d --build`，否则 `/member/log` 仍显示旧后端写入的「本地政务演示管理员」历史行。
+3. **截图**：`docs/screenshots/` 未重拍。若存在项目线索、接口监测、商机摸排相关截图，现已过时（无积分条/双 Tab、标题与列变化、「转 CRM」字样）。
+4. **D6 / D7** 待裁定。
+5. 「门店装修」名称偏 SaaS 词汇，用户 ToG 裁定未提及，保留。
 
 ### 接手待办
 
-1. **先向用户要 D1–D6 的裁定**，再决定是否动相关代码。D7 需要单独设计 API。
-2. 任何前端/后端改动后，走「`tsc` → `vite build --emptyOutDir false`（先分批删 `dist/assets`）→ 同步 `site-final` → 容器 `mvn clean package` → `build-zip.py` → 解压目录 Compose 验证」。
-3. 如需精确对图，重拍企业详情相关截图并更新 README 图库。
+1. 先问用户剩余事项 1 是否一并处理，再动那 3 页。
+2. 任何前端/后端改动后，走「`tsc` → `vite build --emptyOutDir false`（先分批删 `dist/assets`）→ 同步 `site-final` → 后端有改动则容器 `mvn clean package` → `build-zip.py` → 解压目录 Compose 验证」。
+3. 如需精确对图，重拍受影响截图并更新 README 图库。

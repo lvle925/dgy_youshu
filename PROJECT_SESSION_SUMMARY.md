@@ -1,6 +1,6 @@
 # 有数计划项目与会话交接
 
-更新日期为 2026-12-01，时区为 Asia/Shanghai。本文用于新会话或其他 AI 接手，依据本会话、当前源码、Git 状态、Docker 状态和本地交付文件整理。第 13.7 节是当前权威状态，早期章节保留为历史记录。
+更新日期为 2026-12-01，时区为 Asia/Shanghai。本文用于新会话或其他 AI 接手，依据本会话、当前源码、Git 状态、Docker 状态和本地交付文件整理。第 13.8 节是当前权威状态，早期章节保留为历史记录。
 
 之前记录的 Batch 0~5 只代表早期前端精修范围。当前接手目标以用户提供的五模块需求附件为准：`C:\Users\Administrator\.codex\attachments\55091c29-229d-4303-bbd5-964373d134ad\已粘贴的文本.txt`。
 
@@ -11,11 +11,11 @@
 | 主工作目录 | `C:\Users\Administrator\Desktop\网站逆向` |
 | GitHub 仓库 | https://github.com/lvle925/dgy_youshu |
 | 当前分支 | `main` |
-| 最近业务提交 | `f063914` 按原始需求附件逐项审计后的修复 + 交付包重建（此前 `e520860` 完整工作台模块） |
-| 本轮提交序列 | `7716542` 底座与地图 → `6b2de71` 登录/首页/404 → `cfedae0` 智慧招商 → `57a8737` 商机洞察 → `0f48585` 安商稳商 → `a89b6a8` 平台治理 → `e130efe`+`2f513c5` 文档 → `ae403ad` 交付包重建 → `3692e0c` 功能缺口修复 → `a3482f2`/`a5558ce` 腾讯地图接入 → `c9dd83d` provider 化收尾 → `8a760c4` 视觉精修 → `e520860` 工作台模块 → `1122268` 交接文档 → `f063914` 审计修复 + 交付包 |
-| 推送状态 | 本地 `main` 领先 `origin/main`（`8a760c4`）4 个提交：`e520860`、`1122268`、`f063914`、本次文档提交；尚未推送，等待用户确认 |
-| 本轮交接文档 | 第 13.7 节记录 2026-12-01 第二轮的审计结论、修复清单、交付包与待决事项；`HANDOFF.md` §9 是其摘要 |
-| 当前待接手重点 | 先向用户要 13.7 节 D1–D6 的口径裁定，再决定是否动相关代码；推送需用户确认 |
+| 最近业务提交 | `3aac82d` 用户裁定 D1–D4 落地 + 交付包（此前 `f063914` 审计修复、`e520860` 工作台模块） |
+| 本轮提交序列 | `7716542` 底座与地图 → `6b2de71` 登录/首页/404 → `cfedae0` 智慧招商 → `57a8737` 商机洞察 → `0f48585` 安商稳商 → `a89b6a8` 平台治理 → `e130efe`+`2f513c5` 文档 → `ae403ad` 交付包重建 → `3692e0c` 功能缺口修复 → `a3482f2`/`a5558ce` 腾讯地图接入 → `c9dd83d` provider 化收尾 → `8a760c4` 视觉精修 → `e520860` 工作台模块 → `1122268` 交接文档 → `f063914` 审计修复 + 交付包 → `a3338e1` 文档 → `3aac82d` 裁定落地 + 交付包 → 本次文档提交 |
+| 推送状态 | 用户 D8 已授权：本轮验证、重打交付包后 `git fetch` 核对远端再推送 `origin/main`；结果见 13.8 与 `git log origin/main` |
+| 本轮交接文档 | 第 13.8 节记录用户裁定 D1–D8 的落地、验证与剩余事项；`HANDOFF.md` §9 是其摘要 |
+| 当前待接手重点 | 13.8「剩余事项」第 1 条：另 3 个页面的同款静默回落是否一并去掉，需用户决定 |
 
 本轮用户要求按《`dgy_youshu` 全量逐页前端 UI / 交互审查》文档执行 Batch 0~5 共 39 个页面/组件的前端精修，并明确交付边界为「源码 + 每批 build 验收」：不重建 Docker 交付包与 ZIP、不重拍截图、不改 README。每个批次单独提交，提交信息以 `Batch N:` 开头便于回溯。
 
@@ -423,12 +423,44 @@ docker compose -f deploy/docker-package/compose.yaml --env-file deploy/docker-pa
 - 交付包：`site-final` 与 `dist` 一致（79 资源，`main-DhaeXS9m.js` / `main-Q_-p-f_F.css`）；`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74`；ZIP 122 项 / 31,336,882 字节。解压到独立空目录用 `youshu-verify-takeover`（5299/3399）启动，浏览器实际加载新 hash，快捷登录后五个核心集合返回 30/10/20/12/13 条，无 Cookie 访问 401，**30 个路由泄露扫描 0 命中**。验证完已 `down -v`。
 - 未重拍 `docs/screenshots/`，README 未改。
 
-#### 待用户决定（不要单方面裁）
+#### 待用户决定（已在 13.8 第三轮裁定并落地，D6/D7 除外）
 
-D1 积分/CRM/计费 vs ToG；D2 一级角标 7/28/46 还是子项求和 9/32/71；D3「潜在 X」推荐 Tab 的判定信号；D4 后端空集合时三页静默回落内置数据是否保留；D5 全站 `SectionTabs` 是否换 shadcn `Tabs`；D6 非上海城市首页恒空如何提示；D7 后端列表筛选/分页契约；D8 推送。完整选项表见 `HANDOFF.md` §9。
+D1 积分/CRM/计费 vs ToG；D2 一级角标 7/28/46 还是子项求和 9/32/71；D3「潜在 X」推荐 Tab 的判定信号；D4 后端空集合时三页静默回落内置数据是否保留；D5 全站 `SectionTabs` 是否换 shadcn `Tabs`；D6 非上海城市首页恒空如何提示；D7 后端列表筛选/分页契约；D8 推送。完整选项表见 `HANDOFF.md` §9「用户裁定与落地」。
+
+### 13.8 第三轮：用户裁定 D1–D8 落地（12-01 傍晚，提交 `3aac82d`）
+
+#### 裁定
+
+- **D1 取「纯 ToG 交付」**。用户原文列了两条（ToG / 1:1 复刻原版）并注明二选一由我保留一条；我取 ToG，依据是项目定位文档、早先「清理积分/充值/CRM 表达」的指示、D3 裁定里使用的「培育特征」措辞、以及 D4 去假数据回落的选择，四者指向同一方向。若用户本意是另一条，D1 相关改动集中在 `ProjectCluesPage` / `ClueDetailPage` / `BusinessInvestigatePage` / `InterfaceMonitoringPage` / `navigation.ts` / `HomeDashboard.tsx`，可单独回退。
+- D2 一级角标动态求和；D3 排除已持有标签、按培育特征筛选；D4 去掉三页静默回落；D5 接受 `SectionTabs` 现状；D8 完成、验证、重打后 `git fetch` 核对再推送。
+- D6（非上海城市首页恒空）、D7（后端分页契约）用户未提，保持现状。
+
+#### 落地
+
+详见 `HANDOFF.md` §9「用户裁定与落地」表。要点：
+
+- 项目线索页删积分钱包、「已解锁项目」Tab、解锁弹窗；联系方式单门禁。**顺带删除了该页的样例回落**——它会把掩码 `*` 替成数字伪造完整号码，且样例模式下「查看联系方式」绕过授权接口不写审计，与单门禁直接冲突（这是 D1 的必然结果，不是扩大范围）。该页从 367 行缩到约 250 行。
+- 新增 `cultivationSignals()`（`companyDetailData.ts`）：用 `node --experimental-strip-types` 直接跑真实模块验证，5 个 Tab 各 6–16 家候选、已持有对应资质 0 家混入。
+- 三页静默回落删除后接 `InlineError` + 重试；园区页街镇补充改为仅 `source === "server"` 时生效。
+- 前端源码里积分/解锁/CRM/计费字样 **0 残留**。后端无相关概念，本轮后端零改动，JAR 沿用。
+
+#### 验证
+
+- `tsc --noEmit` 0 错误；`vite build` 通过。
+- 开发实例（5200）：项目线索抽屉掩码 `139****3821` → 点「查看完整号码」→ `13900003821`，审计「查阅敏感联系方式」条目 1→2；线索详情同；商机摸排「转招商跟进」且无 CRM；接口监测标题/4 KPI/3 Tab 正确；D2 九个大类一级 = 子项和；D3 五个 Tab 各 5 家、0 家已持有；D4 CDP 断网下三页 + 项目线索均出现错误条与重试、内置数据 0 行，放行后恢复。31 路由扫描仅 `/member/log*` 命中「本地演示」——**开发实例 API 镜像是 12:07 构建的旧镜像**，且开发库有历史审计行，属存量，非代码问题。
+- 交付包（解压目录 `youshu-verify-takeover` 5299/3399）：浏览器加载 `main-CUWwS57U.js`，**31 路由泄露扫描（含积分/解锁/CRM/计费词）0 命中**，单门禁明文查阅正常，审计操作人「快捷登录账号」，接口监测表头无计费列。
+- 推送：按 D8 在本文档提交后执行 `git fetch` → 核对 `origin/main` 未被他人推进 → `git push origin main`。结果以 `git log origin/main` 为准。
+
+#### 剩余事项
+
+1. **同款静默回落还剩 3 处**（用户 D4 只点名 3 页）：`CompanyDetailPage.tsx:133`、`BusinessHallPage.tsx:53`、`BusinessInvestigatePage.tsx:23`。需用户决定是否一并去掉。
+2. 开发实例 `youshu-local-api-1` 仍是旧镜像：`docker compose -p youshu-local up -d --build`。
+3. `docs/screenshots/` 未重拍；项目线索、接口监测、商机摸排相关截图若存在已过时。
+4. D6 / D7 待裁定；「门店装修」名称偏 SaaS 词汇，未动。
 
 #### 本轮踩过的坑
 
-- Maven 测试容器的 `target/` 是绑定挂载，`clean` 之前旧 JAR 与旧测试报告仍在——**不要在容器退出前读 `target/` 下的报告当作本次结果**；Spring Boot `repackage` 之前会先出现一个约 140 KB 的瘦包，等 `mvn` 进程结束再取 JAR。
-- Git Bash 下 Python 不认 `/tmp/...` 路径；`ugrep` 别名会把 `-vE "//.*"` 里的模式当选项，脚本里用 `/usr/bin/grep`。
-- 本机 `ego-browser` 对 base-ui Sheet 内按钮的可操作性检查会报「dialog intercepts pointer events」，验证跳转逻辑时可用 `page.evaluate` 内 `button.click()`。
+- 不要把 `TaskStop` 当 `TaskOutput` 用：我两次误停了自己的 Compose 后台启动任务，只能靠 `docker compose up -d` 幂等重跑补救。后台任务等待一律用 `TaskOutput`。
+- Spring Boot `repackage` 前 `target/` 里会先出现约 140 KB 的瘦包，且 Maven 测试容器退出前 `target/` 还残留上一次的旧 JAR 与旧报告；**以 `MVN_EXIT` 与进程结束后的文件为准**。
+- `ego-browser` 对 base-ui Sheet 内按钮会报「dialog intercepts pointer events」，验证跳转/弹层逻辑时用 `page.evaluate` 内 `click()`。
+- Git Bash 下 Python 不认 `/tmp/...`；`node` ESM import Windows 绝对路径要用 `file:///`。
