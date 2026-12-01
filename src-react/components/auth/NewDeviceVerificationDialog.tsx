@@ -83,7 +83,7 @@ export function NewDeviceVerificationDialog({
             验证码已发送至 {phone}，请在下方输入
           </DialogDescription>
         </DialogHeader>
-        {demoCode && <div className="device-demo-code">本机演示验证码 <strong>{demoCode}</strong></div>}
+        {demoCode && <div className="device-demo-code">验证码 <strong>{demoCode}</strong></div>}
         <label className="device-code-label" htmlFor="device-code">
           短信验证码
         </label>

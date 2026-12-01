@@ -338,6 +338,34 @@ docker compose -f deploy/docker-package/compose.yaml --env-file deploy/docker-pa
 
 新会话可先阅读本文、README 和最近地图源码。若继续完善交付，优先核查第 10 节列出的实际缺口，并复用现有设计系统、路由与后端集合接口推进。
 
-本轮（Batch 0~5）只改了前端源码；随后 `ae403ad` **已重建** `deploy/docker-package/frontend/site-final/` 与 `deploy/youshu-docker-package.zip`，并从解压目录完成 compose 验证（详见第 10 节第 2 条）。README 与 `docs/screenshots/` 仍未处理。
+本轮（Batch 0~5）只改了前端源码；随后 `ae403ad` **已重建** `deploy/docker-package/frontend/site-final/` 与 `deploy/youshu-docker-package.zip`，并从解压目录完成 compose 验证（详见第 10 节第 2 条）。README 与 `docs/screenshots/` 已在后续轮次同步完成（见第 13 节）。
 
 后续若再修改前端，需重做以下四步，否则交付包会再次落后于源码：把最新 `dist` 同步进 `frontend/site-final/` → 重新打 ZIP（正斜杠路径、根级平铺、不含 `.env`）→ 在**解压目录**里 compose 起来 → 浏览器实测关键页面。构建时注意本机沙箱对单次删除超过 50 个文件会拦截，使用 `npx vite build --emptyOutDir false` 并先手动清理 `dist/assets`。
+
+## 13. 后续轮次记录（2026-11-27 ~ 11-30）
+
+### 13.1 同事输入清理（11-27）
+用户要求「同事的不管删除即可」：`dgy_youshu/`（145 文件 / 6.6 MB）与 `dgy_youshu-develop_glf.zip`（5.9 MB）已移入回收站（非永久删除），不再跟踪、不再合并。第 10 节第 13 条相关待办关闭。
+
+### 13.2 地图 UI 轻量收口 + 交付包截图（11-27，提交 `101440e`）
+① 绘制提示条 `.spatial-hint` 从左下角移到顶部工具栏下方（`top:58px`），让开腾讯比例尺/版权；② 圈选文案改为「已圈选 X 家企业，可查看名单并与地图围栏对照」并加「查看企业名单」按钮；③ 地图页结果抽屉遮罩改极轻 `rgba(15,39,68,.06)` + `backdrop-filter:none`；④ `.business-rule-chips` 去 `!important` 改高特异性选择器。重拍 `business-map.png`（初始态）、`map.png`（多边形绘制中）、新增 `features/map-results-drawer.png`，重生成引用 business-map 的两张总览。交付包同步为 31,293,268 字节 / 115 项，hash `main-DJ3kg-Sy.js` / `main-DzO5w9sv.css`。
+
+### 13.3 产品级视觉精修 + 交付包截图（11-27，提交 `8a760c4`）
+按用户「设计总监 + 资深前端」角色要求完成五项精修：**清除工程露白**（MySQL/数据库/后端/GeoJSON/英文字段名改为政务口径；演示数据横幅收敛为标题旁胶囊；水印 `.065 → .042`）；**主次视觉锚点**（`MetricCard.emphasis="primary"`、`DataTable` 双行富信息单元格 / `InlineProgress` 语义色阶 / `TagPills` / 行 hover 指示条）；**三个核心页差异化视图**（项目线索阶段看板、迁移预警风险态势分布横条、园区/企业档案入驻率进度条 + 标签胶囊）；**首页数据叙事**（Recharts 圆角/面积渐变/极轻网格/卡片式 Tooltip/柔和 cursor；兜底曲线自然分布且真实数据优先）；**高定微交互**（`PageHeading.meta` 插槽、150–200ms `cubic-bezier(.2,0,0,1)` 过渡、尊重 `prefers-reduced-motion`）。`login-password.png` 修正为真正的账号密码登录页（原为首页副本）。重拍 10 张截图、重生成 3 张总览、更新 README 产品亮点。交付包同步为 31,297,817 字节 / 116 项，hash `main-BrVFyZO-.js` / `main-a4nwH2IG.css`。
+
+### 13.4 接口假数据排查与修复（11-30，**5 文件已改未提交**）
+用户质疑「所有接口没有入参、都是 fake data」。核查结论：**接口不是假数据**。后端 `RecordsController.list()` 执行真实 MySQL 查询 `SELECT payload FROM records WHERE collection=? ORDER BY id`，并在服务端做 `inScope` 权限过滤与 `visible` 脱敏；演示账号登录后实测 `companyArchives` 返回 200 / 21,931 字节 / 30 条真实记录，首条「上海榕萌科技发展有限公司」，字段完整。62 处业务集合全部配置 `apiCollection`；列表请求无 query 但带 Session Cookie；带 `@RequestParam` 的接口确实存在（审计日志、地理编码、地点联想、园区边界、运行简报）。`seed.json`（104 KB）是启动写入 MySQL 的演示种子，**不是前端 fake data**。
+
+**但发现并修复 5 处真实缺口**（改动均未提交）：
+- `CompanyDetailPage.tsx`：企业/政策/风险/服务记录原直接读 mock → 改 `useBusinessCollection` 读后端四集合，mock 降 seed，补 loading 与不可用态。
+- `CompanySearchPage.tsx`：原筛选基于 mock、指标卡硬编码 `3,105/862/426/186` → 接入 `companyArchives`，指标卡按真实记录计算。
+- `MemberPage.tsx`：授权园区复选框 mock `parks` → 后端 `parksBuildings`。
+- `HomeDashboard.tsx`：高风险数 mock `migrationEnterprises` → 后端 `migrationWarnings`。
+- `BusinessMapPage.tsx`：移除 `rows.length ? rows : companies` 空态回落。
+- 验证：`tsc --noEmit` EXIT 0、`npm run build` 成功；运行时注入仅存在于 MySQL 的「后端直读验证企业」，企业查询页指标卡显示真实 `31/12/12/1`、详情页正确显示该企业名，证明走后端；验证数据已删、容器已清。
+- 未做（需用户单独确认）：列表接口筛选/分页/排序下推后端，当前仍是全量拉取 + 前端过滤。
+
+### 13.5 当前暂停点与首要待办（11-30）
+用户要求暂停并交接，原话：**「现在的主要问题是原来的标签页都完全不像」**。初步定位为 `src-react/globals.css` 中页签样式存在三套互相覆盖的定义：第 100–104 行基础版（44px 白底）、第 323–327 行 Bento 玻璃态（36px 圆角 + blur）、第 505–517 行后续扁平版（34px / min-width 92px / 下划线 `#1652B8`）；对应组件 `src-react/app/AppShell.tsx` 约 757–815 行 `WorkspaceTabs`。**接手第一步应先向用户确认「原来」指哪一套，再删冲突定义统一为单一来源，不要在现有基础上继续叠加覆盖。** 本项尚未开始修改。
+
+**工作区现状**：`main` 与 `origin/main` 同为 `8a760c4`，但有 5 个未提交改动（见 13.4）；交付包与截图停留在 `8a760c4`，未包含这 5 处修复。恢复工作后按顺序：确认页签目标样式 → 修复页签 → 连同 13.4 的 5 个文件一起验证/提交 → 重跑四步同步交付包 → 重拍受影响截图 → 更新 README/交接文档。

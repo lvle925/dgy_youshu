@@ -11,10 +11,22 @@ import { DataTable } from "@/../src/components/shared/DataTable";
 import { ChipFilter, type ChipFilterValue } from "@/../src/components/shared/ChipFilter";
 import { StatBar } from "@/../src/components/shared/StatBar";
 import { FormDialog, FormField, NativeSelect, PageHeading, PageSection, SearchField, SectionTabs, StatusValue } from "@/pages/PagePrimitives";
+import { companies as archivedCompanies } from "../../../src/data/mock.js";
 
 type MatchCompany = { id: string; name: string; industry: string; city: string; capital: string; park?: string; tags: string[]; score: number; contact?: string; contacted?: boolean };
 type Model = { id: string; city: string; name: string; rules: string[]; minimum: number; updated: string };
-const companySeed: MatchCompany[] = [];
+const companySeed: MatchCompany[] = archivedCompanies.map((row, index) => ({
+  id: String(row.id),
+  name: String(row.name),
+  industry: String(row.industry),
+  city: "上海市",
+  capital: String(row.regCapital ?? "0 万元"),
+  park: String(row.park ?? ""),
+  tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+  score: 92 - (index % 17),
+  contact: String(row.contact ?? ""),
+  contacted: false,
+}));
 const modelSeed: Model[] = [];
 const rules = ["项目线索", "业务布局", "对外投资", "成本敏感", "指标敏感", "注册地址变更", "租期敏感", "股东变更", "融资成功", "链主供应商", "项目考察"];
 
@@ -30,6 +42,9 @@ export function BusinessHallPage() {
 function CityHall({ city }: { city: string }) {
   const companies = useBusinessCollection({ key: "youshu-match-companies", seed: companySeed, apiCollection: "matchCompanies" });
   const models = useBusinessCollection({ key: "youshu-opportunity-models", seed: modelSeed, apiCollection: "opportunityModels" });
+  const [sampleCompanies, setSampleCompanies] = useState<MatchCompany[]>(companySeed);
+  const usingSampleCompanies = companies.source !== "loading" && companies.rows.length === 0;
+  const companyRows = usingSampleCompanies ? sampleCompanies : companies.rows;
   const localModels = models.rows.filter(row => row.city === city);
   const [modelId, setModelId] = useState("");
   const model = localModels.find(row => row.id === modelId) ?? localModels[0];
@@ -42,7 +57,7 @@ function CityHall({ city }: { city: string }) {
   const [minimum, setMinimum] = useState(0);
   const [draftRules, setDraftRules] = useState<ChipFilterValue>({});
   const [saving, setSaving] = useState(false);
-  const cityCompanies = companies.rows.filter(row => row.city === city);
+  const cityCompanies = companyRows.filter(row => row.city === city);
   const [addingId, setAddingId] = useState("");
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const matching = cityCompanies.filter(row => (!industry || industry === row.industry) && row.name.includes(keyword.trim()) &&
@@ -76,6 +91,11 @@ function CityHall({ city }: { city: string }) {
   }
 
   async function markContact(row: MatchCompany) {
+    if (usingSampleCompanies) {
+      setSampleCompanies(current => current.map(item => item.id === row.id ? { ...item, contacted: !item.contacted } : item));
+      toast.success(row.contacted ? "已取消联系标记" : "已标记为已联系");
+      return;
+    }
     try {
       await companies.updateRecord(row.id, { contacted: !row.contacted });
       toast.success(row.contacted ? "已取消联系标记" : "已标记为已联系");
@@ -86,6 +106,7 @@ function CityHall({ city }: { city: string }) {
     <PageHeading title="商机大厅" description={city + " · 按招商模型筛选企业并维护联系记录"} source={companies.source}
       actions={<ActionButton action="新增" onClick={() => edit(false)}><Plus data-icon="inline-start" />新建模型</ActionButton>} />
     <PageSection title="招商模型" error={companies.error || models.error} onRetry={() => { void companies.refresh(); void models.refresh(); }}>
+      <div className="hall-model-grid">{(localModels.length ? localModels : [{ id: "default", name: city + "产业精准招商模型", city, updated: "2026-11-20", rules: [], minimum: 0 }]).map((item) => <button type="button" key={item.id} className="hall-model-card" data-active={(model?.id ?? "default") === item.id} onClick={() => setModelId(item.id)}><strong>{item.name}</strong><span>更新日期 {item.updated} · 覆盖地区 {item.city}</span><b>{cityCompanies.length} 家企业</b><small>结合产业方向、企业经营和项目线索筛选目标企业。</small></button>)}</div>
       <div className="model-summary">
         <div><span className="model-summary-icon"><Target /></span><div>
           <strong>{model?.name ?? city + "产业精准招商模型"}</strong>
@@ -97,7 +118,7 @@ function CityHall({ city }: { city: string }) {
         </div>
       </div>
       <SectionTabs value={tab} onChange={setTab} items={[
-        { key: "matches", label: "匹配企业", count: matching.length },
+        { key: "matches", label: "企业匹配", count: matching.length },
         { key: "analysis", label: "企业分析" }, { key: "rules", label: "模型规则", count: model?.rules.length ?? 0 },
       ]} />
       {tab === "matches" && <>

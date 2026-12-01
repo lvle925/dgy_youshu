@@ -44,7 +44,6 @@ export function PageHeading({
         <div className="business-page-title-line">
           <h1>{title}</h1>
           {dataSource === "unavailable" && <span className="business-data-source business-data-source--offline" role="status">数据服务暂不可用</span>}
-          {dataSource === "local" && <span className="business-data-source" role="status" title="当前展示离线演示数据，连接业务系统后自动切换">演示数据</span>}
           {meta && <span className="business-page-meta">{meta}</span>}
         </div>
         {description && <p>{description}</p>}

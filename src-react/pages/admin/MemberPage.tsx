@@ -21,6 +21,7 @@ export function MemberPage() {
   const data = useBusinessCollection<Row>({ key: "youshu-members", seed: members, apiCollection: "members" });
   const roleData = useBusinessCollection<Row>({ key: "youshu-roles", seed: roles, apiCollection: "roles" });
   const departmentData = useBusinessCollection<Row>({ key: "youshu-departments", seed: emptyDepartments, apiCollection: "departments" });
+  const parkData = useBusinessCollection<Row>({ key: "youshu-member-parks", seed: parks as Row[], apiCollection: "parksBuildings" });
   const principal = usePrincipal();
   const enqueue = useReportExport();
   const canEdit = useAllowedAction("编辑");
@@ -193,7 +194,7 @@ export function MemberPage() {
       <FormField label="登录账号"><Input autoComplete="off" disabled={principal?.role === "安全保密员"} value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} /></FormField>
       {!editing && <FormField label="初始密码"><Input type="password" autoComplete="new-password" minLength={12} disabled={principal?.role === "安全保密员"} value={form.initialPassword} onChange={(event) => setForm({ ...form, initialPassword: event.target.value })} /><small className="form-help">至少 12 位，需同时包含字母和数字。</small></FormField>}
       <FormField label="数据范围"><NativeSelect bare label="数据范围" allowEmpty={false} value={form.dataScope} onChange={(value) => setForm({ ...form, dataScope: value, parkIds: value === "ASSIGNED_PARKS" ? form.parkIds : [] })} options={[{ value: "ALL_PARKS", label: "全部园区" }, { value: "ASSIGNED_PARKS", label: "指定园区" }, { value: "SELF_ONLY", label: "仅本人负责" }]} /></FormField>
-      {form.dataScope === "ASSIGNED_PARKS" && <FormField label="授权园区"><div className="park-checkbox-group">{(parks as Row[]).map((park) => <label key={park.id}><input type="checkbox" checked={form.parkIds.includes(park.name)} onChange={(event) => setForm({ ...form, parkIds: event.target.checked ? [...form.parkIds, park.name] : form.parkIds.filter((id) => id !== park.name) })} /><span>{park.name}</span></label>)}<Button type="button" variant="ghost" size="sm" onClick={() => setForm({ ...form, parkIds: [] })}>清空已选</Button></div></FormField>}
+      {form.dataScope === "ASSIGNED_PARKS" && <FormField label="授权园区"><div className="park-checkbox-group">{parkData.rows.map((park) => <label key={park.id}><input type="checkbox" checked={form.parkIds.includes(park.name)} onChange={(event) => setForm({ ...form, parkIds: event.target.checked ? [...form.parkIds, park.name] : form.parkIds.filter((id) => id !== park.name) })} /><span>{park.name}</span></label>)}<Button type="button" variant="ghost" size="sm" onClick={() => setForm({ ...form, parkIds: [] })}>清空已选</Button></div></FormField>}
       <FormField label="账号有效期"><Input type="date" value={form.validUntil} onChange={(event) => setForm({ ...form, validUntil: event.target.value })} /></FormField>
       <FormField label="账号状态"><NativeSelect bare label="账号状态" allowEmpty={false} disabled={principal?.role === "安全保密员"} value={form.status} onChange={(value) => setForm({ ...form, status: value })} options={["启用", "停用"]} /></FormField>
     </FormDialog>

@@ -3,7 +3,6 @@ import {
   Building2,
   CalendarCheck,
   ChartNoAxesCombined,
-  ClipboardList,
   FileClock,
   FileSearch,
   FolderKanban,
@@ -19,6 +18,8 @@ import {
   Settings2,
   ShieldCheck,
   Users,
+  Store,
+  CreditCard,
   type LucideIcon,
 } from "lucide-react";
 
@@ -84,12 +85,6 @@ export const navigationGroups: NavigationGroup[] = [
         icon: Building2,
         items: [
           { title: "企业查询", path: "/subsidy/index", icon: Building2 },
-          { title: "招投标查询", path: "/bidding/index", icon: FileSearch },
-          {
-            title: "商机大厅",
-            path: "/business/businessHall/index",
-            icon: Globe2,
-          },
         ],
       },
     ],
@@ -99,7 +94,7 @@ export const navigationGroups: NavigationGroup[] = [
     icon: ChartNoAxesCombined,
     sections: [
       {
-        title: "线索运营",
+        title: "商机拓客",
         icon: FolderKanban,
         items: [
           {
@@ -113,9 +108,9 @@ export const navigationGroups: NavigationGroup[] = [
             icon: ChartNoAxesCombined,
           },
           {
-            title: "项目线索",
-            path: "/business/projectCluesUpdate/index",
-            icon: FileSearch,
+            title: "商机大厅",
+            path: "/business/businessHall/index",
+            icon: Globe2,
           },
         ],
       },
@@ -140,6 +135,35 @@ export const navigationGroups: NavigationGroup[] = [
           },
         ],
       },
+      {
+        title: "项目线索",
+        icon: FileSearch,
+        items: [{ title: "项目线索", path: "/business/projectCluesUpdate/index", icon: FileSearch }],
+      },
+    ],
+  },
+  {
+    title: "平台管理",
+    icon: Settings2,
+    sections: [
+      {
+        title: "账号设置",
+        icon: Users,
+        items: [
+          { title: "人员管理", path: "/member/index", icon: Users },
+          { title: "操作日志", path: "/member/log", icon: FileClock },
+          { title: "操作日志统计", path: "/member/logStatistics", icon: ChartNoAxesCombined },
+          { title: "角色管理", path: "/member/role", icon: ShieldCheck },
+        ],
+      },
+      {
+        title: "平台配置",
+        icon: Store,
+        items: [
+          { title: "门店装修", path: "/setting/index", icon: Store },
+          { title: "接口计费", path: "/system/interface-monitoring", icon: CreditCard },
+        ],
+      },
     ],
   },
   {
@@ -150,81 +174,18 @@ export const navigationGroups: NavigationGroup[] = [
         title: "园区运营",
         icon: Landmark,
         items: [
-          {
-            title: "全景洞察",
-            path: "/myCampus/panoramicLnsight/index",
-            icon: ChartNoAxesCombined,
-          },
-          {
-            title: "园区管理",
-            path: "/myCampus/campusAdmin/index",
-            icon: Landmark,
-          },
+          { title: "全景洞察", path: "/myCampus/panoramicLnsight/index", icon: ChartNoAxesCombined },
+          { title: "园区管理", path: "/myCampus/campusAdmin/index", icon: Landmark },
         ],
       },
       {
         title: "企业服务",
         icon: ShieldCheck,
         items: [
-          {
-            title: "企业档案",
-            path: "/myCampus/corporateArchives/index",
-            icon: Building2,
-          },
-          {
-            title: "迁移预警",
-            path: "/myCampus/migrationWarning/index",
-            icon: Activity,
-          },
-          {
-            title: "企服保障",
-            path: "/myCampus/guarantee/index",
-            icon: ShieldCheck,
-          },
-          {
-            title: "走访管理",
-            path: "/myCampus/visitManage/index",
-            icon: CalendarCheck,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "平台管理",
-    icon: Settings2,
-    sections: [
-      {
-        title: "账号权限",
-        icon: Users,
-        items: [
-          { title: "人员管理", path: "/member/index", icon: Users },
-          { title: "组织架构", path: "/member/departments", icon: Network },
-          { title: "角色管理", path: "/member/role", icon: ShieldCheck },
-        ],
-      },
-      {
-        title: "系统审计",
-        icon: FileClock,
-        items: [
-          { title: "操作日志", path: "/member/log", icon: FileClock },
-          {
-            title: "操作日志统计",
-            path: "/member/logStatistics",
-            icon: ChartNoAxesCombined,
-          },
-        ],
-      },
-      {
-        title: "系统管理",
-        icon: Settings2,
-        items: [
-          { title: "系统与门户配置", path: "/setting/index", icon: Settings2 },
-          {
-            title: "数据服务与接口监控",
-            path: "/system/interface-monitoring",
-            icon: Activity,
-          },
+          { title: "企业档案", path: "/myCampus/corporateArchives/index", icon: Building2 },
+          { title: "迁移预警", path: "/myCampus/migrationWarning/index", icon: Activity },
+          { title: "企服保障", path: "/myCampus/guarantee/index", icon: ShieldCheck },
+          { title: "走访管理", path: "/myCampus/visitManage/index", icon: CalendarCheck },
         ],
       },
     ],

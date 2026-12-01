@@ -374,7 +374,7 @@ function WorkspaceFrame({
   onOpenNotifications: () => void;
   hasUnread: boolean;
 }) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, state: sidebarState } = useSidebar();
   const principal = usePrincipal();
   const brandPath = navigationGroups.flatMap(group => group.sections.flatMap(section => section.items)).find(item => allowsRoute(principal, item.path))?.path ?? "/";
   const normalizedQuery = menuQuery.trim();
@@ -495,7 +495,21 @@ function WorkspaceFrame({
               <span className="status-led" />
               <span>系统运行模式</span>
             </div>
-            <small>本地政务演示环境</small>
+            <small>政务工作台 · 数据服务正常</small>
+          </div>
+          <div className="sidebar-compact-toggle">
+            <span>紧凑菜单</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sidebarState === "collapsed"}
+              aria-label="切换菜单风格"
+              className="sidebar-compact-switch"
+              data-checked={sidebarState === "collapsed"}
+              onClick={toggleSidebar}
+            >
+              <span />
+            </button>
           </div>
         </SidebarFooter>
       </Sidebar>
@@ -522,6 +536,18 @@ function WorkspaceFrame({
               ))}
             </nav>
             <CityPicker city={city} onChange={setCity} />
+            <div className="city-shortcuts" aria-label="开通城市快捷切换">
+              {["北京市", "上海市", "江苏省", "浙江省"].map((shortcut) => (
+                <button
+                  type="button"
+                  key={shortcut}
+                  className={shortcut === city ? "is-active" : undefined}
+                  onClick={() => setCity(shortcut)}
+                >
+                  {shortcut}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="workspace-header-right">
             <Button
@@ -555,7 +581,9 @@ function WorkspaceFrame({
 }
 
 function WatermarkLayer({ principal }: { principal: NonNullable<ReturnType<typeof usePrincipal>> }) {
-  const watermark = `${principal.displayName || principal.user} · ${principal.departmentName || "政府内部用户"} · ${new Date().toLocaleString("zh-CN", { hour12: false })}`;
+  const displayName = principal.demoSession ? "政务工作人员" : principal.displayName || principal.user;
+  const department = principal.demoSession ? "政务服务单位" : principal.departmentName || "政府内部用户";
+  const watermark = `${displayName} · ${department} · ${new Date().toLocaleString("zh-CN", { hour12: false })}`;
   return <div className="workspace-watermark" aria-hidden="true">{Array.from({ length: 15 }, (_, index) => <span key={index}>{watermark}</span>)}</div>;
 }
 
@@ -689,10 +717,10 @@ function UserMenu({
     setResetting(true);
     try {
       await api.resetDemoData();
-      toast.success("政务演示数据已恢复");
+      toast.success("业务初始数据已恢复");
       window.location.reload();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "演示数据恢复失败");
+      toast.error(cause instanceof Error ? cause.message : "业务数据恢复失败");
     } finally {
       setResetting(false);
     }
@@ -727,7 +755,7 @@ function UserMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setResetOpen(true)}>
               <RotateCcw />
-              恢复初始政务演示数据
+              恢复初始业务数据
             </DropdownMenuItem>
           </>}
           <DropdownMenuSeparator />
@@ -740,12 +768,12 @@ function UserMenu({
       <Dialog open={resetOpen} onOpenChange={(open) => !resetting && setResetOpen(open)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>恢复初始政务演示数据</DialogTitle>
-            <DialogDescription>这会覆盖招商、项目、园区运营、企业服务和 AI 外呼演示数据，并记录审计日志。成员账号、角色、部门、系统策略与审计日志会保留。</DialogDescription>
+            <DialogTitle>恢复初始业务数据</DialogTitle>
+            <DialogDescription>这会恢复招商、项目、园区运营、企业服务和 AI 外呼的初始业务数据，并记录审计日志。成员账号、角色、部门、系统策略与审计日志会保留。</DialogDescription>
           </DialogHeader>
           <div className="dialog-actions">
             <Button variant="outline" disabled={resetting} onClick={() => setResetOpen(false)}>取消</Button>
-            <Button variant="destructive" disabled={resetting} onClick={() => void resetDemoData()}>{resetting ? "正在恢复…" : "确认恢复演示数据"}</Button>
+            <Button variant="destructive" disabled={resetting} onClick={() => void resetDemoData()}>{resetting ? "正在恢复…" : "确认恢复业务数据"}</Button>
           </div>
         </DialogContent>
       </Dialog>

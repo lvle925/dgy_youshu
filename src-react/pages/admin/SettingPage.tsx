@@ -15,6 +15,14 @@ const emptySettings: Settings[] = [];
 const defaults: Record<string, any> = {
   governmentUnit: "区级招商服务中心",
   governmentLogo: "",
+  platformName: "有数计划",
+  brandName: "有数计划",
+  platformLogo: "",
+  miniProgramQr: "",
+  officialAccountQr: "",
+  contactPhone: "",
+  companyName: "",
+  introductionImage: "",
   disclaimer: "本工作台用于政府委办局及产业园区内部招商和企业服务工作，业务数据依职责授权使用。",
   dataUpdateCycleHours: 24,
   watermarkEnabled: true,
@@ -56,10 +64,11 @@ export function SettingPage() {
   }
 
   return <div className="business-page">
-    <PageHeading title="系统与门户配置" description="维护政府单位信息、政务免责声明、防泄密水印和账号安全策略" source={collection.source} actions={<>{dirty && <Badge variant="secondary">有未保存修改</Badge>}{dirty && <Button variant="ghost" onClick={() => setDraft(null)}>放弃修改</Button>}<ActionButton action="编辑" disabled={saving || collection.loading || Boolean(collection.error)} onClick={() => void save()}><Save data-icon="inline-start" />保存系统策略</ActionButton></>} />
+    <PageHeading title="门店装修" description="维护平台品牌、联系方式及门户展示内容" source={collection.source} actions={<>{dirty && <Badge variant="secondary">有未保存修改</Badge>}{dirty && <Button variant="ghost" onClick={() => setDraft(null)}>放弃修改</Button>}<ActionButton action="编辑" disabled={saving || collection.loading || Boolean(collection.error)} onClick={() => void save()}><Save data-icon="inline-start" />保存配置</ActionButton></>} />
     <PageSection description={collection.error || undefined}>
-      <SectionTabs items={[{ key: "unit", label: "单位信息" }, { key: "portal", label: "政务门户" }, { key: "security", label: "账号与保密" }, { key: "notice", label: "运行提醒" }]} value={tab} onChange={setTab} />
+      <SectionTabs items={[{ key: "unit", label: "品牌配置" }, { key: "portal", label: "政务门户" }, { key: "security", label: "账号与保密" }, { key: "notice", label: "运行提醒" }]} value={tab} onChange={setTab} />
       {tab === "unit" && <div className="settings-layout"><div className="settings-form">
+        {([ ["platformName", "平台名称"], ["brandName", "品牌名称"], ["platformLogo", "平台 Logo"], ["miniProgramQr", "小程序二维码"], ["officialAccountQr", "公众号二维码"], ["contactPhone", "联系电话"], ["companyName", "平台公司名称"], ["introductionImage", "平台介绍图片"] ] as const).map(([key, label]) => <FormField key={key} label={label}><Input value={String(saved[key] ?? defaults[key] ?? "")} onChange={(event) => update(key, event.target.value)} placeholder={key.includes("Qr") || key.includes("Logo") || key.includes("Image") ? "请输入图片地址" : `请输入${label}`} /></FormField>)}
         <FormField label="政府单位名称"><Input value={saved.governmentUnit} onChange={(event) => update("governmentUnit", event.target.value)} /></FormField>
         <FormField label="单位徽标地址"><Input value={saved.governmentLogo} onChange={(event) => update("governmentLogo", event.target.value)} placeholder="可填写内部可访问的图片地址" /></FormField>
         <FormField label="数据更新周期说明"><Input type="number" min={1} max={720} value={saved.dataUpdateCycleHours} onChange={(event) => update("dataUpdateCycleHours", numberOrBlank(event))} /></FormField>

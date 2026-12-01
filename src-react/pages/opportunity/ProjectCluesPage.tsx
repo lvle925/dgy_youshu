@@ -3,10 +3,11 @@ import { useCurrentCity } from "@/app/CityContext";
 import { useReportExport } from "@/app/ReportQueue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useBusinessCollection } from "@/lib/useBusinessCollection";
-import { FormDialog, FormField, NativeSelect, PageHeading, PageSection, SearchField, StatusValue } from "@/pages/PagePrimitives";
+import { FormDialog, FormField, NativeSelect, PageHeading, PageSection, SearchField, SectionTabs, StatusValue } from "@/pages/PagePrimitives";
 import { DataTable, type DataColumn } from "@/../src/components/shared/DataTable";
 import { MetricCard } from "@/../src/components/shared/MetricCard";
 import { StatusTag } from "@/../src/components/shared/StatusTag";
@@ -26,9 +27,18 @@ const scoreBands = [
   { label: "70–84 分", key: "mid", matches: (score: number) => score >= 70 && score < 85 },
   { label: "70 分以下", key: "low", matches: (score: number) => score < 70 },
 ];
+const fallbackClues = (clues as Row[]).map((row, index) => ({
+  ...row,
+  phone: String(row.phone ?? "").replace(/\*/g, String(index + 2)),
+  stage: row.stage || stages[0],
+  history: row.history ?? [],
+}));
 
 export function ProjectCluesPage() {
   const data = useBusinessCollection<Row>({ key: "youshu-clues", seed: clues, apiCollection: "clues" });
+  const [sampleRows, setSampleRows] = useState<Row[]>(fallbackClues);
+  const usingSampleRows = data.source !== "loading" && data.rows.length === 0;
+  const rows = usingSampleRows ? sampleRows : data.rows;
   const { city } = useCurrentCity();
   const principal = usePrincipal();
   const enqueue = useReportExport();
@@ -48,8 +58,39 @@ export function ProjectCluesPage() {
   const [progressOpen, setProgressOpen] = useState(false);
   const [form, setForm] = useState({ company: "", intent: "", region: "", industry: "", source: "商机摸排", contact: "", phone: "", park: "", desc: "" });
   const [progress, setProgress] = useState({ note: "", status: "跟进中" });
+  const [poolTab, setPoolTab] = useState("pool");
+  const [unlockTarget, setUnlockTarget] = useState<Row | null>(null);
+  const [unlockState, setUnlockState] = useState<{ date: string; points: number; ids: string[] }>(() => {
+    const date = new Date().toLocaleDateString("sv-SE");
+    try {
+      const saved = JSON.parse(localStorage.getItem("clue-unlocks") || "{}");
+      return { date, points: saved.date === date ? Number(saved.points ?? 100) : 100, ids: Array.isArray(saved.ids) ? saved.ids : [] };
+    } catch { return { date, points: 100, ids: [] }; }
+  });
 
-  const filtered = data.rows
+  function unlockClue() {
+    if (!unlockTarget) return;
+    const today = new Date().toLocaleDateString("sv-SE");
+    let current = unlockState;
+    try {
+      const stored = JSON.parse(localStorage.getItem("clue-unlocks") || "{}");
+      if (Array.isArray(stored.ids)) current = { date: today, points: stored.date === today ? Number(stored.points ?? 100) : 100, ids: stored.ids };
+    } catch { current = { date: today, points: 100, ids: unlockState.ids }; }
+    if (current.ids.includes(String(unlockTarget.id))) { setUnlockState(current); setUnlockTarget(null); setPoolTab("unlocked"); return; }
+    if (current.points < 10) return toast.warning("今日剩余积分不足");
+    const next = { ...current, points: current.points - 10, ids: [...current.ids, String(unlockTarget.id)] };
+    localStorage.setItem("clue-unlocks", JSON.stringify(next));
+    setUnlockState(next);
+    setSelected(unlockTarget);
+    setSensitiveContact(null);
+    if (canViewSensitive) void showSensitiveContact(unlockTarget);
+    setPoolTab("unlocked");
+    setUnlockTarget(null);
+    toast.success("线索已解锁，可在已解锁项目中查看");
+  }
+
+  const filtered = rows
+    .filter((row) => poolTab === "unlocked" ? unlockState.ids.includes(String(row.id)) : !unlockState.ids.includes(String(row.id)))
     .filter((row) => !keyword || `${row.company} ${row.intent} ${row.industry}`.includes(keyword))
     .filter((row) => !status || row.status === status)
     .filter((row) => !stageFilter || (row.stage || stages[0]) === stageFilter)
@@ -57,6 +98,10 @@ export function ProjectCluesPage() {
     .filter((row) => !band || scoreBands.find((item) => item.key === band)?.matches(Number(row.score ?? 0)));
 
   async function showSensitiveContact(row: Row) {
+    if (usingSampleRows) {
+      setSensitiveContact({ contact: row.contact || "未登记", phone: row.phone || "未登记" });
+      return;
+    }
     setSensitiveLoading(true);
     try {
       const result = await api.sensitiveProjectContact(row.id);
@@ -69,6 +114,13 @@ export function ProjectCluesPage() {
   }
 
   async function claim(row: Row) {
+    if (usingSampleRows) {
+      const updated = { ...row, owner: principal?.displayName || "政务工作人员", ownerId: principal?.memberId || principal?.user };
+      setSampleRows((current) => current.map((item) => String(item.id) === String(row.id) ? updated : item));
+      setSelected(updated);
+      toast.success("项目已纳入本人招商台账");
+      return;
+    }
     try {
       const updated = await api.claimProject(row.id);
       setSelected(updated);
@@ -80,6 +132,13 @@ export function ProjectCluesPage() {
   }
 
   async function release(row: Row) {
+    if (usingSampleRows) {
+      const updated = { ...row, owner: "", ownerId: "", ownerDepartment: "" };
+      setSampleRows((current) => current.map((item) => String(item.id) === String(row.id) ? updated : item));
+      setSelected(updated);
+      toast.success("项目已退回公海");
+      return;
+    }
     try {
       const updated = await api.releaseProject(row.id);
       setSelected(updated);
@@ -94,6 +153,14 @@ export function ProjectCluesPage() {
     const currentIndex = Math.max(0, stages.indexOf(row.stage || stages[0]));
     const nextStage = stages[currentIndex + 1];
     if (!nextStage) return;
+    if (usingSampleRows) {
+      const event = { from: row.stage || stages[0], to: nextStage, time: new Date().toISOString(), operator: principal?.displayName || "政务工作人员" };
+      const updated = { ...row, stage: nextStage, history: [...(row.history ?? []), event] };
+      setSampleRows((current) => current.map((item) => String(item.id) === String(row.id) ? updated : item));
+      setSelected(updated);
+      toast.success(`项目已推进至${nextStage}`);
+      return;
+    }
     try {
       const updated = await api.advanceProject(row.id, nextStage);
       setSelected(updated);
@@ -107,6 +174,29 @@ export function ProjectCluesPage() {
   async function addLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form.company.trim() || !form.intent.trim()) return toast.warning("请填写企业名称和项目线索");
+    if (usingSampleRows) {
+      const created: Row = {
+        ...form,
+        id: crypto.randomUUID(),
+        targetCity: city,
+        city,
+        level: "B",
+        score: 72,
+        date: new Date().toISOString().slice(0, 10),
+        status: "待跟进",
+        stage: stages[0],
+        history: [],
+        ownerId: principal?.memberId || principal?.user,
+        owner: principal?.displayName || principal?.user,
+        ownerDepartment: principal?.departmentId || "",
+        createdBy: principal?.user,
+      };
+      setSampleRows((current) => [created, ...current]);
+      setAddOpen(false);
+      setForm({ company: "", intent: "", region: "", industry: "", source: "商机摸排", contact: "", phone: "", park: "", desc: "" });
+      toast.success("项目线索已入库");
+      return;
+    }
     try {
       await data.createRecord({
         ...form,
@@ -134,6 +224,14 @@ export function ProjectCluesPage() {
   async function saveProgress(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || !progress.note.trim()) return toast.warning("请填写进展说明");
+    if (usingSampleRows) {
+      const updated = { ...selected, note: progress.note.trim(), status: progress.status, updated: new Date().toISOString().slice(0, 10) };
+      setSampleRows((current) => current.map((item) => String(item.id) === String(selected.id) ? updated : item));
+      setProgressOpen(false);
+      setSelected(updated);
+      toast.success("项目进展已记录");
+      return;
+    }
     try {
       await data.updateRecord(selected.id, { note: progress.note.trim(), status: progress.status, updated: new Date().toISOString().slice(0, 10) });
       setProgressOpen(false);
@@ -155,6 +253,7 @@ export function ProjectCluesPage() {
     { key: "status", header: "跟进状态", cell: (row) => <StatusValue value={row.status} /> },
     { key: "updated", header: "最近更新", sortable: true },
     { key: "action", header: "操作", cell: (row) => <div className="table-action-buttons">
+      {!unlockState.ids.includes(String(row.id)) && <Button size="sm" onClick={() => setUnlockTarget(row)}>解锁线索</Button>}
       {canEdit && !row.owner && <Button size="sm" variant="outline" onClick={() => void claim(row)}>认领</Button>}
       {canEdit && row.owner && (row.ownerId === principal?.user || row.ownerId === principal?.memberId) && <Button size="sm" variant="outline" onClick={() => void release(row)}>退回公海</Button>}
     </div> },
@@ -171,17 +270,19 @@ export function ProjectCluesPage() {
       <ActionButton action="新增" onClick={() => setAddOpen(true)}><Plus data-icon="inline-start" />新增线索</ActionButton>
     </>} />
     <div className="business-metric-grid">
-      <MetricCard title="项目总量" value={data.rows.length} description="当前授权数据范围" icon={<Target />} emphasis="primary" hint="全量口径" />
-      <MetricCard title="待研判" value={data.rows.filter((row) => (row.stage || stages[0]) === stages[0]).length} description="线索摸排阶段" />
-      <MetricCard title="推进中" value={data.rows.filter((row) => stages.indexOf(row.stage) > 0 && stages.indexOf(row.stage) < 4).length} description="研判、选址与拟签约" />
-      <MetricCard title="落地纳统" value={data.rows.filter((row) => row.stage === stages[4]).length} description="已形成落地成果" />
+      <MetricCard title="项目总量" value={rows.length} description="当前授权数据范围" icon={<Target />} emphasis="primary" hint="全量口径" />
+      <MetricCard title="待研判" value={rows.filter((row) => (row.stage || stages[0]) === stages[0]).length} description="线索摸排阶段" />
+      <MetricCard title="推进中" value={rows.filter((row) => stages.indexOf(row.stage) > 0 && stages.indexOf(row.stage) < 4).length} description="研判、选址与拟签约" />
+      <MetricCard title="落地纳统" value={rows.filter((row) => row.stage === stages[4]).length} description="已形成落地成果" />
     </div>
     <PageSection title="招商项目台账" description={`当前筛选 ${filtered.length} 条，完整企业信息按角色和园区数据范围授权`} actions={<div className="business-view-switch" role="group" aria-label="视图切换">
       <Button size="sm" variant={view === "table" ? "default" : "outline"} aria-pressed={view === "table"} onClick={() => setView("table")}><List data-icon="inline-start" />表格</Button>
       <Button size="sm" variant={view === "kanban" ? "default" : "outline"} aria-pressed={view === "kanban"} onClick={() => setView("kanban")}><LayoutGrid data-icon="inline-start" />阶段看板</Button>
     </div>}>
+      <SectionTabs items={[{ key: "pool", label: "项目线索池", count: rows.filter((row) => !unlockState.ids.includes(String(row.id))).length }, { key: "unlocked", label: "已解锁项目", count: rows.filter((row) => unlockState.ids.includes(String(row.id))).length }]} value={poolTab} onChange={setPoolTab} />
+      <div className="clue-points">剩余积分 <strong>{unlockState.points}</strong> / 天 · 每条线索消耗 10 积分</div>
       <div className="clue-score-segments" aria-label="意愿度分层">
-        {scoreBands.map((item) => <Button key={item.key} variant={band === item.key ? "default" : "outline"} aria-pressed={band === item.key} onClick={() => setBand(band === item.key ? "" : item.key)}>{item.label} · {data.rows.filter((row) => item.matches(Number(row.score ?? 0))).length}</Button>)}
+        {scoreBands.map((item) => <Button key={item.key} variant={band === item.key ? "default" : "outline"} aria-pressed={band === item.key} onClick={() => setBand(band === item.key ? "" : item.key)}>{item.label} · {rows.filter((row) => item.matches(Number(row.score ?? 0))).length}</Button>)}
       </div>
       <div className="business-toolbar"><SearchField value={keyword} onChange={setKeyword} placeholder="企业名称、行业或项目线索" /><NativeSelect label="跟进状态" value={status} onChange={setStatus} options={clueStatuses} /><NativeSelect label="推进阶段" value={stageFilter} onChange={setStageFilter} options={stages} /><NativeSelect label="项目归属" value={ownership} onChange={setOwnership} options={["公海", "本人跟进"]} /></div>
       {view === "table"
@@ -223,8 +324,8 @@ export function ProjectCluesPage() {
             <div><dt>预计投资</dt><dd>{selected.investment || "待研判"}</dd></div>
             <div><dt>推荐园区</dt><dd>{selected.park || "待匹配"}</dd></div>
             <div><dt>跟进归属</dt><dd>{selected.owner ? `${selected.owner} · ${selected.ownerDepartment || ""}` : "公海项目"}</dd></div>
-            <div><dt>联系人</dt><dd>{sensitiveContact?.contact || selected.contact || "未登记"}</dd></div>
-            <div><dt>联系电话</dt><dd className="sensitive-phone-value">{sensitiveLoading ? "正在查阅授权信息…" : sensitiveContact?.phone || selected.phone || "未登记"}{!sensitiveContact && !sensitiveLoading && canViewSensitive && <ActionButton action="查看敏感信息" target="/business/projectCluesUpdate/index" size="sm" variant="ghost" onClick={() => void showSensitiveContact(selected)}><Eye data-icon="inline-start" />查看完整号码</ActionButton>}</dd></div>
+            <div><dt>联系人</dt><dd>{unlockState.ids.includes(String(selected.id)) ? sensitiveContact?.contact || selected.contact || "未登记" : "*先生 / 女士"}</dd></div>
+            <div><dt>联系电话</dt><dd className="sensitive-phone-value">{unlockState.ids.includes(String(selected.id)) ? sensitiveLoading ? "正在查阅授权信息…" : sensitiveContact?.phone || selected.phone || "未登记" : "*** **** ****"}{unlockState.ids.includes(String(selected.id)) && !sensitiveContact && !sensitiveLoading && canViewSensitive && <ActionButton action="查看敏感信息" target="/business/projectCluesUpdate/index" size="sm" variant="ghost" onClick={() => void showSensitiveContact(selected)}><Eye data-icon="inline-start" />查看完整号码</ActionButton>}{!unlockState.ids.includes(String(selected.id)) && <Button size="sm" variant="outline" onClick={() => setUnlockTarget(selected)}>解锁联系方式</Button>}</dd></div>
             <div><dt>最近进展</dt><dd>{selected.note || "暂无进展记录"}</dd></div>
           </dl>
           <section className="project-stage-timeline" aria-label="项目推进时间轴">
@@ -244,6 +345,8 @@ export function ProjectCluesPage() {
         </>}
       </SheetContent>
     </Sheet>
+
+    <Dialog open={Boolean(unlockTarget)} onOpenChange={(open) => !open && setUnlockTarget(null)}><DialogContent><DialogHeader><DialogTitle>解锁项目线索</DialogTitle><DialogDescription>解锁 {unlockTarget?.company} 将消耗 10 积分。今日剩余 {unlockState.points} 积分，解锁后可在已解锁项目中查看。</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setUnlockTarget(null)}>取消</Button><Button disabled={unlockState.points < 10} onClick={unlockClue}>确认解锁</Button></DialogFooter></DialogContent></Dialog>
 
     <FormDialog open={addOpen} onOpenChange={setAddOpen} title="新增项目线索" onSubmit={addLead}>
       <FormField label="企业名称" required><Input value={form.company} onChange={(event) => setForm({ ...form, company: event.target.value })} required /></FormField>

@@ -89,7 +89,8 @@ export function BusinessMapPage() {
 function CityMap({ city }: { city: string }) {
   const { setCity } = useCurrentCity();
   const companyData = useBusinessCollection<Record<string, unknown> & { id: string; name: string }>({ key: "youshu-map-company-archives", seed: companies as Array<Record<string, unknown> & { id: string; name: string }>, apiCollection: "companyArchives" });
-  const companySource = companyData.rows.length ? companyData.rows : companies;
+  // 后端合法空列表就是空态，不再回落到前端样例，避免掩盖真实数据口径。
+  const companySource = companyData.rows;
   const [keyword, setKeyword] = useState("");
   const [addressKeyword, setAddressKeyword] = useState("");
   const [district, setDistrict] = useState("");
@@ -161,7 +162,7 @@ function CityMap({ city }: { city: string }) {
     const companyPark = company ? markers.find((item) => String(company.park ?? "").includes(item.name)) : undefined;
     const companyDistrict = company ? markers.find((item) => String(company.district ?? "").includes(item.district)) : undefined;
     const target = marker ?? companyPark ?? companyDistrict ?? (company ? markers[0] : undefined);
-    if (!target) { toast.error(remote ? "腾讯地图与本地数据均未匹配到该地址" : "未找到匹配的园区、企业或地址"); return; }
+    if (!target) { toast.error(remote ? "地图服务未匹配到该地址" : "未找到匹配的园区、企业或地址"); return; }
     const companyRecord = company as (typeof company & Record<string, unknown>) | undefined;
     const coordinates = companyRecord && !marker ? [companyRecord.officeLng ?? companyRecord.lng, companyRecord.officeLat ?? companyRecord.lat].map(Number) : [];
     const hasCompanyCoordinates = coordinates.length === 2 && coordinates.every(Number.isFinite) && coordinates.some((coordinate) => coordinate !== 0);
@@ -235,7 +236,7 @@ function CityMap({ city }: { city: string }) {
   return <div className="business-page business-map-page">
     <PageHeading title="商机地图" description={city + " · 产业载体、注册企业与办公企业空间分析"} />
     <div className="business-map-layout">
-      <PageSection title="地图范围" description={boundary ? `已圈选 ${companyCount} 家企业，可查看名单并与地图围栏对照` : visibleParks.length + " 个园区 · " + visibleCompanies.length + " 家演示企业"} actions={boundary ? <Button type="button" size="sm" variant="outline" onClick={openResults}>查看企业名单</Button> : undefined}>
+      <PageSection title="地图范围" description={boundary ? `已圈选 ${companyCount} 家企业，可查看名单并与地图围栏对照` : visibleParks.length + " 个园区 · " + visibleCompanies.length + " 家企业"} actions={boundary ? <Button type="button" size="sm" variant="outline" onClick={openResults}>查看企业名单</Button> : undefined}>
         <div className="business-map-filters"><div className="business-map-search-line"><label className="business-map-field"><span>地图定位</span><div className="business-map-locate">
           <SearchField value={addressKeyword} onChange={(value) => { setAddressKeyword(value); void loadSuggestions(value); }} placeholder="搜索地址、园区或企业" onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void locateAddress(); } if (event.key === "Escape") setSuggestions([]); }} />
           {suggestions.length > 0 && <ul className="business-map-suggest" role="listbox" aria-label="地址候选">
@@ -250,7 +251,7 @@ function CityMap({ city }: { city: string }) {
         <div className="map-result-list">{tab === "parks" && visibleParks.map((park) => <button key={park.id} type="button" onClick={() => setSelected(park)} className={boundary ? "is-selected" : undefined}><span className="map-marker-dot"><MapPin /></span><span><strong>{park.name}</strong><small>{park.district} · {park.industry} · {park.enterprises} 家在驻</small></span></button>)}{tab === "companies" && visibleCompanies.map((row) => <button key={row.id} type="button" onClick={() => setSelected(row.officePark)}><span className="map-marker-dot"><Building2 /></span><span><strong>{row.name}</strong><small>{row.officePark.name} · {row.industry}</small></span></button>)}{(tab === "parks" ? !visibleParks.length : !visibleCompanies.length) && <p className="business-empty-hint">当前范围暂无{tab === "parks" ? "园区" : "企业"}</p>}</div>
       </PageSection>
       <SpatialMap parks={tab === "parks" ? visibleMarkers : matchingMarkers} boundary={boundary} onBoundary={handleBoundary} onBoundaryComplete={openResults} selected={focusParkId ?? selected?.id} onSelect={setSelected} focusPosition={focusPosition} focusKey={focusKey} useRealBaseMap={realBaseMap} realFences={realFences} mapCenter={mapCenter} />
-      {outsideShanghai && <div className="business-map-empty" role="status"><MapPin aria-hidden="true" /><strong>当前地图仅覆盖上海市示例数据</strong><span>{city} 暂无园区点位与企业坐标，可切回上海市继续查看商机分布。</span><Button variant="outline" size="sm" onClick={() => setCity("上海市")}>切回上海市</Button></div>}
+      {outsideShanghai && <div className="business-map-empty" role="status"><MapPin aria-hidden="true" /><strong>当前地图暂未覆盖{city}</strong><span>切换至上海市可查看园区与商机分布。</span><Button variant="outline" size="sm" onClick={() => setCity("上海市")}>切回上海市</Button></div>}
     </div>
     <Sheet open={resultsOpen} onOpenChange={setResultsOpen}><SheetContent side="right" className="business-detail-sheet map-company-sheet"><SheetHeader><SheetTitle>圈选范围企业</SheetTitle><SheetDescription>按圈选围栏实时筛选注册企业与办公企业，支持潜在招引、潜在流失分析</SheetDescription></SheetHeader><div className="map-company-panel-body"><div className="map-company-summary-bar"><span><strong>{companyCount.toLocaleString()}</strong> 范围内企业</span><span><strong>{selectedRows.filter((row) => containsPoint(boundary, row.registrationPosition)).length.toLocaleString()}</strong> 注册企业</span><span><strong>{selectedRows.filter((row) => containsPoint(boundary, row.officePosition)).length.toLocaleString()}</strong> 办公企业</span></div><CompanyResults rows={selectedRows.map((row) => ({ ...row, selection: boundary }))} tab={companyTab} mode={companyMode} onTab={(value) => { setCompanyTab(value); setCompanyMode("all"); }} onMode={setCompanyMode} /><div className="map-company-sheet-footer"><ActionButton action="新增" onClick={async () => { try { await api.create("clues", { company: "圈选范围企业", intent: companyTab === "office" ? "潜在招引企业跟进" : "潜在流失企业稳商", region: city, source: "商机地图圈选", status: "待跟进", date: new Date().toISOString().slice(0, 10) }); toast.success("已加入项目线索"); } catch (cause) { toast.error(cause instanceof Error ? cause.message : "加入项目线索失败"); } }}>纳入招商台账</ActionButton></div></div></SheetContent></Sheet>
     <Sheet open={!!selected && !resultsOpen} onOpenChange={(open) => !open && setSelected(null)}><SheetContent side="right" className="business-detail-sheet"><SheetHeader><SheetTitle>{selected?.name}</SheetTitle><SheetDescription>{selected?.district} · {selected?.industry}</SheetDescription></SheetHeader>{selected && <PageSection title="在驻企业" description={selected.enterprises + " 家"}><Button variant="outline" onClick={() => { setBoundary(null); setKeyword(selected.name); setTab("companies"); setSelected(null); }}>查看关联企业</Button><ActionButton action="新增" onClick={async () => { try { await api.create("clues", { company: selected.name, intent: "园区空间与招商需求跟进", region: selected.district, targetCity: city, industry: selected.industry, source: "商机地图", status: "待跟进", park: selected.name, score: 75, date: new Date().toISOString().slice(0, 10) }); toast.success("已加入项目线索"); } catch (cause) { toast.error(cause instanceof Error ? cause.message : "加入项目线索失败"); } }}>加入跟进</ActionButton></PageSection>}</SheetContent></Sheet>

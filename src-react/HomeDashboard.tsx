@@ -1,11 +1,14 @@
 import { useDashboardData } from "@/lib/useDashboardData";
+import { useBusinessCollection } from "@/lib/useBusinessCollection";
 import { useReportExport } from "@/app/ReportQueue";
+import { useCurrentCity } from "@/app/CityContext";
+import { NativeSelect } from "@/pages/PagePrimitives";
 import { ActionButton, allowsRoute, usePrincipal } from "@/app/AccessContext";
 import { isShanghaiArea, regionMatches } from "@/lib/cityData";
 import { SpatialMap } from "@/components/SpatialMap";
 import { OperationBriefDialog } from "@/components/shared/OperationBriefDialog";
 import { useNavigate } from "react-router-dom";
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AlertTriangle, Check, ChevronRight, Download, MapPinned, Plus, X } from 'lucide-react';
@@ -28,11 +31,11 @@ const favoriteOptions = [
   { title: '商机地图', path: '/businessMap/index', icon: 'map' },
   { title: '企业查询', path: '/subsidy/index', icon: 'search' },
   { title: '商机大厅', path: '/business/businessHall/index', icon: 'globe' },
-  { title: '项目线索', path: '/business/projectClues/index', icon: 'folder' },
+  { title: '企业扩张', path: '/business/projectClues/index', icon: 'folder' },
   { title: '走访管理', path: '/myCampus/visitManage/index', icon: 'calendar' },
   { title: '全景洞察', path: '/myCampus/panoramicLnsight/index', icon: 'dashboard' },
   { title: '企业档案', path: '/myCampus/corporateArchives/index', icon: 'folder' },
-  { title: '数据服务与接口监控', path: '/system/interface-monitoring', icon: 'activity' },
+  { title: '接口计费', path: '/system/interface-monitoring', icon: 'activity' },
   { title: '招投标查询', path: '/bidding/index', icon: 'bidding' },
 ] as const;
 
@@ -108,6 +111,9 @@ function MetricCard({ title, value, detail, children, ticker = false, tone = 'se
 
 export default function HomeDashboard() {
   const { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank } = useDashboardData();
+  const { setCity } = useCurrentCity();
+  const [selectedCity, setSelectedCity] = useState(city);
+  useEffect(() => { setSelectedCity(city); }, [city]);
   const enqueue = useReportExport();
   const principal = usePrincipal();
   const navigate = useNavigate();
@@ -118,7 +124,8 @@ export default function HomeDashboard() {
   const points = isShanghaiArea(city) ? mapMarkers.filter(marker => city === "上海市" || regionMatches(marker.district, city)) : [];
   const parkPoints = parkPointsFromGeoJson(toParkFeatureCollection(points));
   const highIntent = localProjects.filter(row => row.score >= 85).length;
-  const riskRows = isShanghaiArea(city) ? migrationEnterprises.filter(row => city === "上海市" || ("district" in row && row.district === city)) : [];
+  const migrationData = useBusinessCollection<Record<string, any> & { id: string | number }>({ key: "dashboard-migration", seed: migrationEnterprises as Array<Record<string, any> & { id: string | number }>, apiCollection: "migrationWarnings" });
+  const riskRows = isShanghaiArea(city) ? migrationData.rows.filter(row => city === "上海市" || ("district" in row && row.district === city)) : [];
   const risks = riskRows.filter(row => row.risk === "高风险").length;
   const [favorites, setFavorites] = useState(safeReadFavorites);
   const [favoriteOpen, setFavoriteOpen] = useState(false);
@@ -136,7 +143,7 @@ export default function HomeDashboard() {
     <div className="dashboard-page">
       <div className="dashboard-title-row">
         <div><h1>首页</h1><p>{city} · 政策服务、招商动态与企业运营情况</p></div>
-        <OperationBriefDialog city={city} />
+        <div className="business-toolbar"><NativeSelect label="地区" value={selectedCity} onChange={setSelectedCity} options={["北京市", "上海市", "江苏省", "浙江省", "安徽省"]} allowEmpty={false} /><Button onClick={() => setCity(selectedCity)}>查询</Button><OperationBriefDialog city={city} /></div>
       </div>
 
 
@@ -145,11 +152,11 @@ export default function HomeDashboard() {
         <MetricCard title="政策总数据" icon="policy" value={localPolicies.length} tone="primary" onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={<span>区级政策 <strong>{localPolicies.filter(row => row.level === "区级").length}</strong><span className="metric-divider" />各类扶持 <strong>{localPolicies.reduce((sum, row) => sum + (Number(row.companies) || 0), 0).toLocaleString()}</strong> 家次</span>}>
           <span className="dashboard-kpi-note"><span className="status-led" />{city}</span>
         </MetricCard>
-        <MetricCard title="高意愿项目线索池" icon="folder" value={highIntent} onClick={allowClueList ? () => navigate("/business/projectCluesUpdate/index") : undefined} detail={<span>地区线索共 <strong>{localProjects.length}</strong> 条</span>}>
-          <span className="dashboard-kpi-note is-success"><span className="status-led" />意愿度 85 分及以上</span>
+        <MetricCard title="补贴企业金额" icon="folder" value={`${localPolicies.reduce((sum, row) => sum + Number((row as any).amount || 0), 0).toLocaleString()} 万元`} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={<span>覆盖企业 <strong>{localPolicies.reduce((sum, row) => sum + Number(row.companies || 0), 0).toLocaleString()}</strong> 家次</span>}>
+          <span className="dashboard-kpi-note is-success"><span className="status-led" />政策扶持金额</span>
         </MetricCard>
-        <MetricCard title="安商迁移高风险预警" icon="shield" value={risks} onClick={allowMigration ? () => navigate("/myCampus/migrationWarning/index") : undefined} detail={<span>监测企业 <strong>{riskRows.length}</strong> 家</span>}>
-          <span className="dashboard-kpi-note is-warning"><AlertTriangle size={12} />高风险企业</span>
+        <MetricCard title="访问总量" icon="shield" value={hotPolicyRank.reduce((sum, row) => sum + row.value, 0)} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={<span>热门政策 <strong>{hotPolicyRank.length}</strong> 项</span>}>
+          <span className="dashboard-kpi-note"><span className="status-led" />政策浏览量</span>
         </MetricCard>
       </section>
 
@@ -159,14 +166,14 @@ export default function HomeDashboard() {
           <CardContent className="chart-content"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={monthlyOperations} margin={{ left: 2, right: 10, top: 12, bottom: 0 }}><defs><linearGradient id="trendAreaGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#C8922E" stopOpacity={0.22} /><stop offset="100%" stopColor="#C8922E" stopOpacity={0} /></linearGradient></defs><CartesianGrid stroke={lightGrid} strokeDasharray="3 5" vertical={false} /><XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} /><YAxis yAxisId="left" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} width={30} /><YAxis yAxisId="right" orientation="right" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} width={28} /><ChartTooltip cursor={softCursor} content={<DashboardTooltip formatter={(v, n) => [Number(v).toLocaleString() + (n === 'projects' ? ' 个' : ' 项'), n === 'policies' ? '政策发布' : n === 'approved' ? '获批政策' : '已签约线索']} />} /><Bar yAxisId="left" dataKey="policies" name="policies" fill="#93C5FD" radius={[6, 6, 0, 0]} barSize={18} isAnimationActive={false} /><Bar yAxisId="left" dataKey="approved" name="approved" fill="#1652B8" radius={[6, 6, 0, 0]} barSize={18} isAnimationActive={false} /><Area yAxisId="right" type="monotone" dataKey="projects" name="projects" stroke="none" fill="url(#trendAreaGold)" isAnimationActive={false} legendType="none" tooltipType="none" /><Line yAxisId="right" type="monotone" dataKey="projects" name="projects" stroke="#C8922E" strokeWidth={2.5} dot={{ r: 3, fill: '#C8922E', strokeWidth: 0 }} activeDot={{ r: 4 }} isAnimationActive={false} /></ComposedChart></ResponsiveContainer></CardContent>
         </Card>
         <Card className="chart-card os-glass-card dashboard-map-card">
-          <CardHeader className="section-heading"><div><CardTitle><MapPinned className="section-heading-icon" />电子围栏与空间载体</CardTitle><CardDescription>{city} · 产业载体示意</CardDescription></div>{allowMap && <Button variant="ghost" size="sm" render={<Link to="/businessMap/index" />}>全屏地图 <ChevronRight data-icon="inline-end" /></Button>}</CardHeader>
+          <CardHeader className="section-heading"><div><CardTitle><MapPinned className="section-heading-icon" />电子围栏与空间载体</CardTitle><CardDescription>{city} · 产业载体分布</CardDescription></div>{allowMap && <Button variant="ghost" size="sm" render={<Link to="/businessMap/index" />}>全屏地图 <ChevronRight data-icon="inline-end" /></Button>}</CardHeader>
           <CardContent className="dashboard-map-content">{parkPoints.length ? <SpatialMap compact parks={parkPoints} onSelect={() => { if (allowMap) navigate("/businessMap/index"); }} /> : <div className="business-empty-hint">当前地区暂无园区点位</div>}</CardContent>
         </Card>
       </section>
 
       <section className="dashboard-third-row" aria-label="常用功能与热门政策">
       <Card className="favorites-card">
-        <CardHeader className="favorites-header"><div><CardTitle>常用功能</CardTitle><CardDescription>快速进入日常工作模块</CardDescription></div><Button variant="outline" size="sm" onClick={() => setFavoriteOpen(true)}><Plus data-icon="inline-start" />管理功能 <Badge variant="secondary">{visibleFavorites.length}/10</Badge></Button></CardHeader>
+          <CardHeader className="favorites-header"><div><CardTitle>常用功能 <Badge variant="secondary">{visibleFavorites.length}/10</Badge></CardTitle><CardDescription>快速进入日常工作模块</CardDescription></div><Button variant="outline" size="sm" onClick={() => setFavoriteOpen(true)}><Plus data-icon="inline-start" />添加常用功能</Button></CardHeader>
         <CardContent className="favorites-list">
           {visibleFavorites.map((item) => <Link to={item.path} className="favorite-link" key={item.path}><PlatformIcon name={item.icon} className="favorite-icon" /><span className="favorite-link-label">{item.title}</span><button aria-label={`移除${item.title}`} onClick={(event) => { event.preventDefault(); toggleFavorite(item); }}><X /></button></Link>)}
           {!visibleFavorites.length && <p className="favorite-empty">常用功能还未设置，选择管理功能添加常用模块。</p>}

@@ -9,7 +9,7 @@ final class RecordPermissions {
         Map.entry("members", List.of("/member/index", "/member/role")),
         Map.entry("departments", List.of("/member/departments")),
         Map.entry("roles", List.of("/member/role", "/member/index")),
-        Map.entry("companyArchives", List.of("/myCampus/corporateArchives/index", "/businessMap/index", "/home/index")),
+        Map.entry("companyArchives", List.of("/myCampus/corporateArchives/index", "/businessMap/index", "/home/index", "/subsidy/index")),
         Map.entry("migrationWarnings", List.of("/myCampus/migrationWarning/index", "/home/index")),
         Map.entry("migrationRules", List.of("/myCampus/migrationWarning/index")),
         Map.entry("serviceRequests", List.of("/myCampus/guarantee/index", "/myCampus/visitManage/index", "/home/index")),
@@ -19,7 +19,7 @@ final class RecordPermissions {
         Map.entry("campusList", List.of("/myCampus/campusAdmin/index")),
         Map.entry("visitOrders", List.of("/myCampus/visitManage/index", "/myCampus/corporateArchives/index")),
         Map.entry("visitRecords", List.of("/myCampus/visitManage/index", "/subsidy/index")),
-        Map.entry("policies", List.of("/policy/index", "/home/index")),
+        Map.entry("policies", List.of("/policy/index", "/home/index", "/subsidy/index")),
         Map.entry("clues", List.of(PROJECTS, "/business/businessInvestigate/index", "/business/businessHall/index", "/businessMap/index", "/home/index")),
         Map.entry("parksBuildings", List.of("/parksBuildings/index")),
         Map.entry("investigationTasks", List.of("/business/businessInvestigate/index")),
@@ -38,6 +38,7 @@ final class RecordPermissions {
         if (action != null && collection.equals("members")) allowedForIdentity(principal, "/member/index", action);
         if (action != null && collection.equals("roles")) allowedForIdentity(principal, "/member/role", action);
         var allowed = ROUTES.getOrDefault(collection, List.of());
+        if (collection.equals("companyArchives") && action != null) allowed = List.of("/myCampus/corporateArchives/index", "/businessMap/index", "/home/index");
         if (collection.equals("policies") && action != null) allowed = List.of("/policy/index");
         if (collection.equals("clues") && action != null) allowed = action.equals("新增")
             ? List.of(PROJECTS, "/business/projectCluesUpdate/index", "/business/businessInvestigate/index", "/business/businessHall/index", "/businessMap/index")

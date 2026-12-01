@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentCity } from "@/app/CityContext";
@@ -62,9 +63,15 @@ function ScriptStepper({ city, existing, onSave, onCancel }: {
   const [error, setError] = useState("");
   const [script, setScript] = useState(existing ?? {
     city,
-    opening: "您好，这里是" + city + "产业招商服务中心，想了解贵司下一步布局需求。",
+    opening: "",
     qa: "我们可以为您匹配" + city + "的政策、园区载体和产业链合作资源。",
     ending: "感谢您的时间，稍后将由专员与您联系。",
+  });
+  const [qaItems, setQaItems] = useState<Array<{ question: string; answer: string }>>(() => {
+    try {
+      const parsed = JSON.parse(existing?.qa || "[]");
+      return Array.isArray(parsed) && parsed.length ? parsed : [{ question: "可以提供哪些服务？", answer: existing?.qa || "我们可以匹配政策、园区载体和产业合作资源。" }];
+    } catch { return [{ question: "可以提供哪些服务？", answer: existing?.qa || "" }]; }
   });
   const current = steps[step];
   return <PageSection title="配置 AI 外呼话术" description="确认三个环节后，开放当前地区的任务、通话记录与数据看板。">
@@ -74,7 +81,7 @@ function ScriptStepper({ city, existing, onSave, onCancel }: {
     <form className="grid gap-4" onSubmit={async event => {
       event.preventDefault();
       if (saving) return;
-      if (!script[current.field].trim()) {
+      if (current.field === "qa" ? qaItems.some(item => !item.question.trim() || !item.answer.trim()) : !script[current.field].trim()) {
         setError(`${current.title}不能为空，请补充后再继续。`);
         return;
       }
@@ -82,19 +89,17 @@ function ScriptStepper({ city, existing, onSave, onCancel }: {
       if (step < steps.length - 1) { setStep(step + 1); return; }
       setSaving(true);
       try {
-        await api.saveConfig("aiScripts", city, script);
+        await api.saveConfig("aiScripts", city, { ...script, qa: JSON.stringify(qaItems) });
         await onSave();
         toast.success("外呼话术已保存");
       } catch (cause) { toast.error(cause instanceof Error ? cause.message : "保存失败"); }
       finally { setSaving(false); }
     }}>
-      <FormField label={current.title} required>
-        <Textarea key={current.field} value={script[current.field]} onChange={event => setScript({ ...script, [current.field]: event.target.value })} required rows={5} maxLength={4000} />
-      </FormField>
+      {current.field === "qa" ? <div className="outbound-qa-list">{qaItems.map((item, index) => <div key={index} className="outbound-qa-item"><FormField label={`问题 ${index + 1}`} required><Input value={item.question} onChange={event => setQaItems(currentItems => currentItems.map((entry, i) => i === index ? { ...entry, question: event.target.value } : entry))} /></FormField><FormField label="回答" required><Textarea rows={3} value={item.answer} onChange={event => setQaItems(currentItems => currentItems.map((entry, i) => i === index ? { ...entry, answer: event.target.value } : entry))} /></FormField><Button type="button" variant="outline" disabled={qaItems.length === 1} onClick={() => setQaItems(currentItems => currentItems.filter((_, i) => i !== index))}>删除</Button></div>)}<Button type="button" variant="outline" onClick={() => setQaItems(currentItems => [...currentItems, { question: "", answer: "" }])}>添加常见 QA</Button></div> : <FormField label={current.title} required><Textarea key={current.field} value={script[current.field]} onChange={event => setScript({ ...script, [current.field]: event.target.value })} required rows={5} maxLength={current.field === "opening" ? 300 : 4000} />{current.field === "opening" && <small>{script.opening.length}/300</small>}</FormField>}
       <InlineError message={error} />
       <div className="outbound-preview">
         <strong>话术预览</strong>
-        {steps.map(({ field, title }) => <div key={field}><span>{title}</span><p>{script[field] || "（未填写）"}</p></div>)}
+        {steps.map(({ field, title }) => <div key={field}><span>{title}</span><p>{field === "qa" ? qaItems.map(item => `${item.question} ${item.answer}`).join("；") : script[field] || "（未填写）"}</p></div>)}
       </div>
       <div className="business-toolbar">
         {step > 0 && <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>上一步</Button>}

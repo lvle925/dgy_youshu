@@ -101,7 +101,7 @@ export function CorporateArchivesPage() {
       setImportProgress({ done, total: records.length, failed });
     }
     setImporting(false);
-    toast.success(`已导入 ${done - failed} 家企业到本地档案${failed ? `，${failed} 条失败` : ""}`);
+    toast.success(`已导入 ${done - failed} 家企业档案${failed ? `，${failed} 条失败` : ""}`);
     if (!failed) setImportOpen(false);
   }
   async function requestServiceFollowUp(row: Row) {
@@ -117,7 +117,7 @@ export function CorporateArchivesPage() {
         priority: row.archiveStatus === "已迁出" ? "高" : "中",
         note: `园区：${row.park}。请核实经营状态、企业诉求及可提供的服务。`,
         status: "待走访",
-        creator: localStorage.getItem("DEMO_USER") || "本地管理员",
+        creator: localStorage.getItem("DEMO_USER") || "平台管理员",
         created: new Date().toISOString().slice(0, 10),
       });
       toast.success(`已为 ${row.name} 创建服务跟进工单`);

@@ -7,15 +7,17 @@
 
 「有数计划 · 政务招商与安商稳商工作台」：React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui(base-nova) + Recharts 前端，Spring Boot + MySQL 8.4 后端。面向政府委办局、园区管委会内部使用，纯 ToG 岗位授权模式（无积分/订阅/充值/CRM 等商业化表达）。视觉体系「霁蓝鎏金 + 空间感 Bento」，设计 token 在 `src-react/globals.css` 与 `src-react/business-pages.css`。
 
-## 2. 当前状态（2026-11-26）
+## 2. 当前状态（2026-11-30 更新）
 
 | 项 | 值 |
 | --- | --- |
 | 仓库 / 分支 | https://github.com/lvle925/dgy_youshu ，`main` |
-| HEAD | 见 `git log -1`（`main` 与 `origin/main` 同步） |
-| 本轮提交 | `7716542` B0 → `6b2de71` B1 → `cfedae0` B2 → `57a8737` B3 → `0f48585` B4 → `a89b6a8` B5 → `e130efe`/`2f513c5` 文档 → `ae403ad` 交付包重建 → `3692e0c` 功能缺口修复 → `a3482f2`/`a5558ce` 腾讯地图接入 → `c9dd83d` provider 化收尾 |
-| 工作区 | 仅剩两个**未跟踪**输入：`dgy_youshu/`（同事代码副本）、`dgy_youshu-develop_glf.zip`（同事开发包），**按用户要求不合并**，别误删 |
-| 本轮范围 | 按用户提供的《全量逐页前端 UI/交互审查》执行 Batch 0~5，共 39 个页面/组件。**交付包重建、截图重拍、README 同步、地图接入与 provider 化均已完成**，并在解压目录 compose 做过运行时回归（见 §6）；同事代码不合并 |
+| HEAD | `8a760c4`（`main` 与 `origin/main` 同步）；**工作区另有 5 个未提交改动，见下方「暂停点」** |
+| 提交链 | 早期 B0~B5 → 地图接入/provider 化 → `101440e` UI 收口 → `8a760c4` 产品级视觉精修 + 交付包 + 截图 |
+| 工作区 | 5 个已修改未提交：`HomeDashboard.tsx`、`pages/admin/MemberPage.tsx`、`pages/investment/{BusinessMapPage,CompanyDetailPage,CompanySearchPage}.tsx`（接口假数据修复，详见 §6 末） |
+| 同事输入 | `dgy_youshu/` 与 `dgy_youshu-develop_glf.zip` 已于 11-27 按用户要求移入回收站，**不再跟踪、不再合并** |
+| 交付包 | `site-final/` 与 ZIP 已同步到 `8a760c4` 的 dist（31,297,817 字节 / 116 项）；**但上述 5 个未提交改动尚未构建进交付包** |
+| 当前暂停点 | 用户 11-30 要求暂停，**首要待办是「标签页样式完全不像原来」**，见 §6 第 0 项 |
 
 ## 3. 跑起来
 
@@ -45,7 +47,7 @@ npm run dev                                    # Vite 127.0.0.1:5199，代理到
 | 业务页 | `src-react/pages/{investment,opportunity,stability,admin}/` |
 | 后端 | `backend/src/main/java/com/youshu/local`（认证、权限、集合 CRUD、审计、报表） |
 
-## 5. 本轮改了什么（速览）
+## 5. 各轮改动速览
 
 - **B0 底座**：面包屑改为「工作台 > 分组 > 子分组 > 当前页」并去重；页签自动滚入视野 + 「关闭右侧」；`NativeSelect` 换成 shadcn Select（新增 `allowEmpty` / `bare` / `{value,label}` 选项）；表格吸顶表头 + 骨架屏 + 空态重置；地图改等比呈现 + 滚轮缩放 + 平移约束 + 选区撤销；Sheet 宽度去掉 `!important`。
 - **B1 入口**：登录失败不再清空密码、口径统一 12 位、忘记密码改中性提示、短信登录补禁用态；首页常用功能按权限计数、KPI 可下钻；404 双按钮。
@@ -53,7 +55,14 @@ npm run dev                                    # Vite 127.0.0.1:5199，代理到
 
 ## 6. 接下来做什么（按优先级）
 
-1. ~~**重建交付包**（阻塞交付）~~ —— **已完成**：`site-final/` 与 ZIP 已同步到最新 `dist`（UI 收口后的新 hash），ZIP 115 文件、正斜杠路径、根级平铺、不含 `.env`；并在**解压目录** compose 起来验证通过。**每次改前端或后端后都必须重做这一步**（后端需先 `mvn package` 再更新 `deploy/docker-package/backend/app.jar`）。
+0. **【用户 11-30 提出的首要问题】标签页样式与原来完全不像。** 用户原话：「现在的主要问题是原来的标签页都完全不像」。初步定位：`src-react/globals.css` 中 `.workspace-tabs-wrap` / `.workspace-tablist` / `.workspace-tab` 存在**三套互相覆盖的定义**，后写的规则把早期 Bento 风格改成了另一套：
+   - 第 100–104 行：基础版 `.workspace-tabs-wrap` 高 44px、白底、无圆角；`.workspace-tab` 43px / min-width 88px。
+   - 第 323–327 行：Bento 玻璃态覆盖 —— `margin:10px 12px 0`、圆角 12px、`rgba(255,255,255,.64)` + `backdrop-filter:blur(10px)`；`.workspace-tab` 36px / 圆角 9px / 选中态 `rgba(238,244,255,.9)` + 蓝色下划线 `#60A5FA`。
+   - 第 505–517 行：更靠后的覆盖 —— `.workspace-tabs-wrap` 固定 `height:34px`、`padding:0 18px`；`.workspace-tablist` 独立 flex 容器；`.workspace-tab` 34px / min-width 92px / `padding:0 29px 0 10px`、圆角归 0、选中态下划线回 `#1652B8`。
+   - 结构对应 `src-react/app/AppShell.tsx` 约 757–815 行的 `WorkspaceTabs` 组件（`.workspace-tablist` > `.workspace-tab-item` > `.workspace-tab` + `.tab-close`）。
+   - **建议接手动作**：先向用户确认「原来」指哪一套（Bento 玻璃态 36px 圆角，还是最终 34px 扁平态），再删除另两套冲突定义、统一为单一来源；不要继续叠加覆盖。改完在 1440×900 下截图对比。**本项用户要求暂停，未开始改。**
+
+1. ~~**重建交付包**（阻塞交付）~~ —— **已完成到 `8a760c4`**：`site-final/` 与 ZIP 已同步到该提交的 `dist`，ZIP 116 文件、正斜杠路径、根级平铺、不含 `.env`；并在**解压目录** compose 验证通过。**但 §6 末的 5 个未提交改动尚未纳入**——恢复工作后需先 `tsc`/`build`，再走四步同步。**每次改前端或后端后都必须重做这一步**（后端需先 `mvn package` 再更新 `deploy/docker-package/backend/app.jar`）。
 2. ~~**重拍地图截图**~~ —— **已完成**：全部 51 张截图按 1440×900 重拍（47 张页面图 + 6 张 1440×598 总览图），取自当前交付包实例；旧的 `1904×922` 口径已消除。UI 收口后重拍了 `business-map.png`（初始态）、`map.png`（多边形绘制中，提示条在顶部工具栏下方、左下角版权露出）、新增 `features/map-results-drawer.png`（结果抽屉轻遮罩），并重新生成引用该图的 `investment-overview.png` / `workflow-overview.png`。
 3. ~~**同事代码比对合并**~~ —— **已按用户要求取消**：`dgy_youshu/` 与 `dgy_youshu-develop_glf.zip` 已于 2026-11-27 移入回收站（非永久删除），不再跟踪、不再合并。
 4. **功能缺口**（详见 `PROJECT_SESSION_SUMMARY.md` 第 10 节共 13 条）：地图结果「纳入招商台账」仍创建一条通用线索而非逐条入库；`clues` 抽屉「纳入招商台账」筛选口径待与左侧筛选统一。
@@ -72,6 +81,15 @@ npm run dev                                    # Vite 127.0.0.1:5199，代理到
 - **接入腾讯位置服务并做可替换抽象**：底图换真实腾讯地图 JS API GL 瓦片；地址定位与关键词联想改走后端签名接口；`SpatialMap` 的坐标换算抽象为适配器（离线线性投影 / 真实底图投影共用一套几何逻辑）；`containsPoint` 改为纯经纬度空间运算，与投影解耦。**腾讯只是临时演示 provider**：服务端 `MapProvider` + 前端 `MapBaseRenderer` 两层契约隔离具体实现，换服务商只需新增实现并切换 `MAP_PROVIDER` / `VITE_MAP_PROVIDER`，业务页面无需改动。
 - 修掉真实底图下的三个交互缺陷：地图移动后覆盖层不同步（补 `onMove` 订阅）、定位后自动弹详情抽屉遮挡工具栏、定位后放大量过大导致点位飞出视野。
 - **2026-11-27 轻量 UI 收口（未动业务接口/逻辑）**：① 绘制提示条 `.spatial-hint` 从左下角移到顶部工具栏正下方居中（`top:58px`，窄屏 `96px`，加 `z-index:3`），彻底让开腾讯比例尺/版权；② 圈选文案改为「已圈选 X 家企业，可查看名单并与地图围栏对照」，`PageSection.actions` 加轻量「查看企业名单」按钮直接开抽屉；③ `body:has(.business-map-page) [data-slot="sheet-overlay"]` 用 `rgba(15,39,68,.06)` + `backdrop-filter:none` 做极轻遮罩，右侧名单与左侧围栏可对照；④ `.business-rule-chips` / `.business-rule-chip` 去掉 `!important`，改用高特异性父级选择器。改完已 `npx vite build --emptyOutDir false` 零报错，并重拍地图截图、重建交付包。
+- **2026-11-27 产品级视觉精修（提交 `8a760c4`）**：① 清除工程露白 —— 页面文案中的 MySQL/数据库/后端/GeoJSON/英文字段名全部改为政务业务口径，演示数据横幅收敛为标题旁「演示数据」胶囊，全站水印 `.065 → .042`；② `MetricCard` 新增 `emphasis="primary"`（霁蓝鎏金强调条 + 微渐变底 + 柔光图标 + 大字号），`DataTable` 新增双行富信息单元格、`InlineProgress` 语义色阶进度条、`TagPills` 标签胶囊、行 hover 左侧指示条；③ 项目线索新增「阶段看板」双视图，迁移预警数字卡改为「风险态势分布横条」并点击联动筛选，园区楼宇/园区管理/企业档案引入入驻率进度条与标签胶囊；④ 首页 Recharts 升级（柱状圆角、面积渐变、极轻虚线网格、卡片式 Tooltip、柔和 cursor），兜底月度曲线改为自然分布（真实数据优先）；⑤ `PageHeading` 新增 `meta` 插槽，卡片/Tab/胶囊/抽屉统一 150–200ms 缓动并尊重 `prefers-reduced-motion`。已重拍 10 张截图、重建交付包、更新 README 与交接文档。`login-password.png` 修正为真正的账号密码登录页。
+- **2026-11-30 接口假数据排查与修复（5 个文件已改、未提交）**：用户质疑「所有接口没有入参、都是 fake data」。核查结论：**接口不是假数据** —— 后端 `RecordsController.list()` 走真实 MySQL `SELECT payload FROM records WHERE collection=?`，运行时实测 `companyArchives` 返回 30 条真实记录（21,931 字节），62 处业务集合全部配置 `apiCollection`；请求虽无 query 但带 Session Cookie，鉴权与数据范围在服务端完成；带 query 的接口确实存在（审计/地理编码/地点联想/园区边界/运行简报）。**但发现 5 处真实缺口并已修复**：
+  - `CompanyDetailPage.tsx`：原直接用 `companies/policies/migrationEnterprises/visitRecords` 四个 mock 渲染 → 改为 `useBusinessCollection` 读 `companyArchives`/`policies`/`migrationWarnings`/`visitRecords` 后端集合，mock 降为 seed，补 loading 与「数据服务暂不可用」态。
+  - `CompanySearchPage.tsx`：原筛选基于 mock、指标卡硬编码 `3,105/862/426/186` → 接入 `companyArchives` 后端集合，指标卡按真实记录计算（高企/专精特新按 tags、近一年按日期）。
+  - `MemberPage.tsx`：授权园区复选框原用 mock `parks` → 改用后端 `parksBuildings`。
+  - `HomeDashboard.tsx`：首页高风险预警数原用 mock `migrationEnterprises` → 改用后端 `migrationWarnings`。
+  - `BusinessMapPage.tsx`：移除 `companySource = rows.length ? rows : companies` 空态回落，后端合法空列表保持空态。
+  - 验证：`npx tsc --noEmit` EXIT 0、`npm run build` 成功；运行时注入一条仅存在于 MySQL 的「后端直读验证企业」，企业查询页指标卡显示真实值 `31/12/12/1`、详情页正确显示该企业名，证明走后端。验证数据已删、容器已清。**这 5 处改动尚未提交、未纳入交付包、未重拍截图** —— 恢复工作时按 §6 第 1 项补做。
+  - 仍未做（用户此前明确需单独确认）：**列表接口的筛选/分页/排序下推到后端**。当前 `api.list(collection)` 无查询参数、全量拉取后前端过滤；演示规模无碍，数据量大时有性能与带宽风险。
 
 ## 7. 已知坑（别踩）
 

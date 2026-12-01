@@ -28,7 +28,7 @@ function TaskTable() {
   const [name, setName] = useState("");
   const [scene, setScene] = useState(scenes[0]);
   const visible = tasks.rows.filter(row => row.city === city && (row.name + row.scene).includes(keyword.trim()) && (!status || row.status === status) && (!sceneFilter || row.scene === sceneFilter));
-  return <PageSection title="任务管理" description="创建任务并维护演示执行状态" actions={<ActionButton action="新增" onClick={() => setOpen(true)}>新建任务</ActionButton>}>
+  return <PageSection title="任务管理" description="创建任务并维护执行状态" actions={<ActionButton action="新增" onClick={() => setOpen(true)}>新建任务</ActionButton>}>
     <div className="business-toolbar"><SearchField value={keyword} onChange={setKeyword} placeholder="搜索任务名称或场景" /><NativeSelect label="任务状态" value={status} onChange={setStatus} options={[...new Set(tasks.rows.map(row => row.status))]} /><NativeSelect label="外呼场景" value={sceneFilter} onChange={setSceneFilter} options={scenes} /></div>
     <DataTable data={visible} detailTitle="任务详情" columns={[
       { key: "name", header: "任务名称", sortable: true }, { key: "scene", header: "场景" },

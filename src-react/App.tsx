@@ -192,7 +192,7 @@ function LoginPage() {
       }
       const isDemoPhone = Boolean(status?.demoLoginEnabled && phone === status.demoPhone);
       if ((!isDemoPhone && !/^1\d{10}$/.test(phone)) || !/^\d{6}$/.test(smsCode) || !smsChallengeId) {
-        setError(isDemoPhone ? '请点击发送验证码获取本地演示验证码。' : '请输入有效手机号并获取 6 位短信验证码。');
+        setError(isDemoPhone ? '请点击发送验证码获取验证码。' : '请输入有效手机号并获取 6 位短信验证码。');
         return;
       }
       setBusy(true);
@@ -239,7 +239,7 @@ function LoginPage() {
       if (!response.ok) throw new Error(result.message || (status?.initialized ? '账号或密码不正确。' : '创建失败，请稍后重试。'));
       await completeLogin(
         result,
-        status?.initialized ? '已安全登录' : '本地管理员已创建',
+        status?.initialized ? '已安全登录' : '管理员已创建',
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '服务暂不可用，请稍后重试。');
@@ -257,7 +257,7 @@ function LoginPage() {
     try {
       const response = await fetch('/api/auth/sms/send', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }) });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || '当前本地服务尚未接入短信发送。');
+      if (!response.ok) throw new Error(result.message || '短信发送服务暂不可用。');
       setSmsChallengeId(result.challengeId || '');
       if (result.demoCode) setSmsCode(result.demoCode);
       setSmsSeconds(Number(result.resendAfter) || 60);
@@ -288,22 +288,22 @@ function LoginPage() {
         body: JSON.stringify({ phone: status?.demoPhone || '127127' }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || '本地演示登录不可用。');
-      await completeLogin(result, '已进入本地演示工作台');
+      if (!response.ok) throw new Error(result.message || '快捷登录暂不可用。');
+      await completeLogin(result, '已进入工作台', '政务工作人员');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '本地演示登录失败。');
+      setError(cause instanceof Error ? cause.message : '快捷登录失败。');
     } finally {
       setBusy(false);
     }
   }
 
-  async function completeLogin(result: { user?: string; requiresDeviceVerification?: boolean; deviceChallengeId?: string; maskedPhone?: string; demoCode?: string }, successMessage: string) {
+  async function completeLogin(result: { user?: string; requiresDeviceVerification?: boolean; deviceChallengeId?: string; maskedPhone?: string; demoCode?: string }, successMessage: string, displayUser?: string) {
     if (result.requiresDeviceVerification) {
       if (!result.deviceChallengeId) throw new Error('设备验证信息缺失，请重新登录。');
       setDeviceChallenge({ id: result.deviceChallengeId, phone: result.maskedPhone || '已绑定手机号', demoCode: result.demoCode });
       return;
     }
-    localStorage.setItem('DEMO_USER', result.user || username.trim());
+    localStorage.setItem('DEMO_USER', displayUser || result.user || username.trim());
     setPassword('');
     await refresh();
     const redirect = (location.state as { from?: string } | null)?.from || '/home/index';
@@ -324,8 +324,8 @@ function LoginPage() {
         <div className="login-brand"><BrandMark /><span>有数计划</span></div>
       <div className="login-brand-caption">政府委办局与产业园区内部专用</div>
         <div className="login-copy">
-          <h1>{status.demoLoginEnabled && !status.initialized ? '进入演示工作台' : status.initialized ? '欢迎回来' : '创建本地管理员'}</h1>
-          <p>{status.demoLoginEnabled && !status.initialized ? '本机演示入口可直接体验工作台。' : status.initialized ? '使用安全验证进入工作台。' : '首次使用，请创建管理员账号。'}</p>
+          <h1>{status.demoLoginEnabled && !status.initialized ? '进入工作台' : status.initialized ? '欢迎回来' : '创建管理员'}</h1>
+          <p>{status.demoLoginEnabled && !status.initialized ? '使用快捷登录进入工作台。' : status.initialized ? '使用安全验证进入工作台。' : '首次使用，请创建管理员账号。'}</p>
         </div>
         {error && <Alert variant="destructive"><CircleHelp /><AlertTitle>无法继续</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
         {notice && <Alert><CircleHelp /><AlertTitle>请注意</AlertTitle><AlertDescription>{notice}</AlertDescription></Alert>}
@@ -333,16 +333,16 @@ function LoginPage() {
         <form className="login-form" onSubmit={submit}>
           {loginMode === 'sms' ? <>
             <label htmlFor="sms-phone">手机号</label>
-            <Input id="sms-phone" autoComplete="tel" inputMode="numeric" maxLength={11} value={phone} onChange={(event) => { setPhone(event.target.value.replace(/\D/g, '').slice(0, 11)); setSmsChallengeId(''); setSmsCode(''); setSmsSeconds(0); }} placeholder={status.demoLoginEnabled ? '演示账号 127127' : '请输入 11 位手机号码'} required />
+            <Input id="sms-phone" autoComplete="tel" inputMode="numeric" maxLength={11} value={phone} onChange={(event) => { setPhone(event.target.value.replace(/\D/g, '').slice(0, 11)); setSmsChallengeId(''); setSmsCode(''); setSmsSeconds(0); }} placeholder={status.demoLoginEnabled ? '请输入账号' : '请输入 11 位手机号码'} required />
             <label className="captcha-label" htmlFor="sms-code">短信验证码</label>
             <div className="sms-code-row"><Input id="sms-code" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={smsCode} onChange={(event) => setSmsCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="请输入验证码" required /><Button type="button" variant="outline" disabled={smsSeconds > 0 || smsSending} onClick={() => void sendSmsCode()}>{smsSending ? '发送中…' : smsSeconds > 0 ? `${smsSeconds} 秒后重试` : '发送验证码'}</Button></div>
-            {status.demoLoginEnabled && <p className="login-mode-note">本机演示账号 {status.demoPhone || '127127'}。短信码为 127127，也可直接免验证码演示登录。</p>}
+            {status.demoLoginEnabled && <p className="login-mode-note">可使用快捷登录直接进入工作台。</p>}
             <Button className="login-submit" type="submit" disabled={busy || !smsChallengeId || !/^\d{6}$/.test(smsCode)}>{busy ? '正在验证' : '短信登录'}</Button>
-            {status.demoLoginEnabled && <Button className="demo-login-button" type="button" variant="outline" disabled={busy} onClick={() => void demoLogin()}>127127 免验证码演示登录</Button>}
+            {status.demoLoginEnabled && <Button className="demo-login-button" type="button" variant="outline" disabled={busy} onClick={() => void demoLogin()}>快捷登录</Button>}
           </> : <>
           <label htmlFor="username">账号</label>
           <Input id="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="至少 3 个字符" required minLength={3} />
-          <div className="login-password-label"><label htmlFor="password">密码</label>{status.initialized && <button type="button" className="login-forget-password" onClick={() => { setError(''); setNotice('当前本地服务未开放密码找回，请联系单位管理员重置后重试。'); }}>忘记密码</button>}</div>
+          <div className="login-password-label"><label htmlFor="password">密码</label>{status.initialized && <button type="button" className="login-forget-password" onClick={() => { setError(''); setNotice('请联系单位管理员重置密码后重试。'); }}>忘记密码</button>}</div>
           <div className="login-password-input"><Input id="password" autoComplete={status.initialized ? 'current-password' : 'new-password'} type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="至少 12 位，包含字母和数字" required minLength={12} /><button type="button" className="password-toggle" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? '隐藏密码' : '显示密码'} aria-pressed={showPassword}>{showPassword ? <EyeOff /> : <Eye />}</button></div>
           <label className="captcha-label" htmlFor={challenge?.provider === 'turnstile' ? undefined : 'captcha'}>{challenge?.provider === 'turnstile' ? '安全验证' : '图片验证码'}</label>
           <CaptchaField challenge={challenge} answer={captcha} token={captchaToken} disabled={busy || captchaBusy} onAnswerChange={setCaptcha} onTokenChange={setCaptchaToken} onRefresh={() => void refreshCaptcha()} />
@@ -381,7 +381,9 @@ function ProtectedShell() {
     return <Navigate replace to={firstRoute.path} />;
   }
   if (principal.mustChangePassword) return <ForcePasswordChange onChanged={() => void refresh()} />;
-  return <AccessContext.Provider value={{ ...principal, demoSession: status.demoLoginEnabled && status.demoSession }}><ReportProvider><Workspace userName={principal.user}>{knownRoute && !allowsRoute(principal, location.pathname) ? <Alert className="os-glass-card"><AlertTitle>没有页面访问权限</AlertTitle><AlertDescription>请选择左侧已有权限的业务菜单，或联系管理员调整角色。</AlertDescription></Alert> : <Outlet />}</Workspace></ReportProvider></AccessContext.Provider>;
+  const demoSession = Boolean(status.demoLoginEnabled && status.demoSession);
+  const displayName = demoSession ? "政务工作人员" : principal.displayName || principal.user;
+  return <AccessContext.Provider value={{ ...principal, demoSession }}><ReportProvider><Workspace userName={displayName}>{knownRoute && !allowsRoute(principal, location.pathname) ? <Alert className="os-glass-card"><AlertTitle>没有页面访问权限</AlertTitle><AlertDescription>请选择左侧已有权限的业务菜单，或联系管理员调整角色。</AlertDescription></Alert> : <Outlet />}</Workspace></ReportProvider></AccessContext.Provider>;
 }
 
 function ForcePasswordChange({ onChanged }: { onChanged: () => void }) {

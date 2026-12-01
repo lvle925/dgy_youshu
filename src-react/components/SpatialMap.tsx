@@ -435,7 +435,7 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
       preserveAspectRatio={compact || useRealMap ? "none" : "xMidYMid meet"}
       className="spatial-map-canvas"
       style={useRealMap && tool === "pan" ? { pointerEvents: "none" } : undefined}
-      aria-label="园区路网与电子围栏示意"
+      aria-label="园区路网与电子围栏分布"
       onPointerDown={start} onPointerMove={move} onPointerUp={endSelection}
       onPointerCancel={() => setAnchor(null)} onDoubleClick={tool === "polygon" ? finish : undefined}>
       {!useRealMap && <g transform={"translate(" + offset.x + " " + offset.y + ") translate(50 50) scale(" + zoom + ") translate(-50 -50)"}>
