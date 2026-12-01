@@ -14,9 +14,9 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Textarea } from "@/components/ui/textarea";
 import { companies, districts, industriesShort } from "../../../src/data/mock.js";
 import { useBusinessCollection } from "@/lib/useBusinessCollection";
-import { NativeSelect, PageHeading, SearchField } from "@/pages/PagePrimitives";
+import { InlineError, NativeSelect, PageHeading, SearchField } from "@/pages/PagePrimitives";
 import { CompanySummary } from "./companySummary";
-import { companyProfile } from "@/lib/companyDetailData";
+import { companyProfile, cultivationSignals, type CultivationKind } from "@/lib/companyDetailData";
 
 type Row = Record<string, any> & { id: string | number };
 type FilterField = { key: string; label: string; placeholder?: string; options?: string[] };
@@ -57,7 +57,14 @@ const filterGroups: Array<{ key: string; label: string; fields: FilterField[] }>
   ] },
 ];
 
-const recommendedTabs = ["潜在高新技术企业", "潜在科技型中小企业", "潜在创新型中小企业", "潜在专精特新", "潜在规上企业"];
+// 优质企业推荐：按培育特征筛选候选企业（已持有对应资质的不在列），判定见 cultivationSignals。
+const recommendedTabs: Array<{ label: string; kind: CultivationKind }> = [
+  { label: "潜在高新技术企业", kind: "high-tech" },
+  { label: "潜在科技型中小企业", kind: "tech-sme" },
+  { label: "潜在创新型中小企业", kind: "innovative-sme" },
+  { label: "潜在专精特新", kind: "specialized" },
+  { label: "潜在规上企业", kind: "above-scale" },
+];
 const commonSearches = ["高新技术企业", "专精特新", "智能制造", "浦东新区", "近一年新增"];
 const quickActions = [
   { title: "企业项目课题", description: "查看产业项目与课题线索", action: "policy" },
@@ -118,14 +125,15 @@ export function CompanySearchPage() {
   const [parkOpen, setParkOpen] = useState(false);
   const [parkInput, setParkInput] = useState("");
   const [customParks, setCustomParks] = useState<string[]>([]);
-  const [activeRecommendation, setActiveRecommendation] = useState(recommendedTabs[0]);
+  const [activeRecommendation, setActiveRecommendation] = useState<CultivationKind>(recommendedTabs[0].kind);
   const [recommendationOffset, setRecommendationOffset] = useState(0);
   const [resultType, setResultType] = useState("all");
   const [sort, setSort] = useState("relevance");
   const [searched, setSearched] = useState(Boolean(initialState?.keyword || initialState?.preset || initialState?.park || initialState?.region));
   const data = useBusinessCollection<Row>({ key: "youshu-company-search", seed: companies as Row[], apiCollection: "companyArchives" });
   const navigate = useNavigate();
-  const searchRows = data.source !== "loading" && data.rows.length === 0 ? companies as Row[] : data.rows;
+  // 不再在后端为空/异常时静默回落内置数据（12-01 裁定 D4，与商机地图一致）：异常走错误条 + 重试，无结果走空态。
+  const searchRows = data.rows;
   const activeConditions = Object.entries(filters).filter(([, value]) => value);
   const hasSearch = Boolean(keyword.trim() || activeConditions.length || batchRows || searched);
   const filteredCompanies = useMemo(() => {
@@ -142,14 +150,7 @@ export function CompanySearchPage() {
   const highTechCount = searchRows.filter((row) => companyTags(row).includes("高新技术企业")).length;
   const specialtyCount = searchRows.filter((row) => companyTags(row).includes("专精特新")).length;
   const recentCount = searchRows.filter((row) => Number(String(row.registerDate ?? "").slice(0, 4)) >= new Date().getFullYear() - 1).length;
-  const recommendationRows = searchRows.filter((row) => {
-    const tags = companyTags(row);
-    if (activeRecommendation.includes("高新")) return tags.includes("高新技术企业");
-    if (activeRecommendation.includes("科技型")) return tags.includes("科技型中小企业");
-    if (activeRecommendation.includes("创新型")) return tags.includes("创新型中小企业") || tags.includes("创新型企业");
-    if (activeRecommendation.includes("专精特新")) return tags.some((tag) => tag.includes("专精特新"));
-    return Number(row.socialSecurity ?? 0) >= 100;
-  });
+  const recommendationRows = searchRows.filter((row) => cultivationSignals(row)[activeRecommendation]);
   const recommendedBatch = recommendationRows.length ? Array.from({ length: Math.min(5, recommendationRows.length) }, (_, i) => recommendationRows[(recommendationOffset + i) % recommendationRows.length]) : [];
   const matchingCompanyIds = new Set(filteredCompanies.map(row => String(row.id)));
   const activeProducts = searchRows.filter(row => (!batchRows && !activeConditions.length) || matchingCompanyIds.has(String(row.id))).map(row => ({ id: `product-${row.id}`, companyId: row.id, name: companyProfile(row).product, company: String(row.name), category: String(row.industry ?? ""), service: "产品与技术服务", region: String(row.district ?? "") })).filter((row) => !keyword || `${row.name} ${row.company} ${row.category} ${row.service}`.toLowerCase().includes(keyword.trim().toLowerCase()));
@@ -252,6 +253,7 @@ export function CompanySearchPage() {
   return (
     <div className="business-page company-search-page">
       <PageHeading title="企业查询" description="检索企业工商信息、产品服务与产业发展画像" source={data.source} actions={<><Button variant="outline" onClick={() => setBatchOpen(true)}>批量查询</Button><ActionButton action="导出" variant="outline" onClick={() => enqueue("企业名录.csv", [{ header: "企业名称", value: (row: Row) => row.name }, { header: "行业", value: (row: Row) => row.industry }, { header: "区域", value: (row: Row) => row.district }, { header: "注册资本", value: (row: Row) => row.regCapital }], filteredCompanies)}>导出企业</ActionButton></>} />
+      <InlineError message={data.source === "unavailable" ? data.error || "企业档案服务暂不可用，请稍后重试" : undefined} onRetry={() => void data.refresh()} />
       <div className="business-metric-grid"><MetricCard title="企业总量" value={searchRows.length.toLocaleString()} description="当前授权范围企业库" icon={<Building2 />} emphasis="primary" hint="企业名录" /><MetricCard title="高新技术企业" value={highTechCount.toLocaleString()} description="重点科技企业" variant="surface" /><MetricCard title="专精特新企业" value={specialtyCount.toLocaleString()} description="创新型企业" variant="surface" /><MetricCard title="近一年新增" value={recentCount.toLocaleString()} description="按登记日期统计" variant="surface" /></div>
 
       <section className="company-search-panel">
@@ -261,7 +263,7 @@ export function CompanySearchPage() {
 
       {!hasSearch ? <div className="company-search-landing">
         <section className="company-quick-section"><header><div><h2>热门功能推荐</h2><p>快速进入常用企业服务</p></div></header><div className="company-quick-grid">{quickActions.map((item) => <button type="button" key={item.action} onClick={() => selectQuickAction(item.action)}><span><Building2 /></span><strong>{item.title}</strong><small>{item.description}</small><ArrowRight /></button>)}</div></section>
-        <section className="company-recommendation-section"><header><div><h2>优质企业推荐</h2><p>根据企业发展标签与经营情况整理</p></div><Button variant="outline" size="sm" disabled={recommendationRows.length < 2} onClick={() => { setRecommendationOffset((current) => current + 5); }}>换一批</Button></header><div className="company-recommendation-tabs" role="tablist">{recommendedTabs.map((tab) => <button type="button" role="tab" aria-selected={activeRecommendation === tab} className={activeRecommendation === tab ? "is-active" : ""} key={tab} onClick={() => { setActiveRecommendation(tab); setRecommendationOffset(0); }}>{tab}</button>)}</div><div className="company-recommendation-grid">{recommendedBatch.map((row) => <article key={row.id}><div className="company-recommendation-mark">{String(row.name).slice(0, 1)}</div><button type="button" className="business-link" onClick={() => navigate(`/subsidy/company/${row.id}`)}>{row.shortName ?? row.name}</button><p>{row.industry} · {row.district}</p><div>{companyTags(row).slice(0, 2).map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</div></article>)}</div></section>
+        <section className="company-recommendation-section"><header><div><h2>优质企业推荐</h2><p>按规模、研发投入与知识产权等培育特征筛选，已持有对应资质的企业不在列</p></div><Button variant="outline" size="sm" disabled={recommendationRows.length < 2} onClick={() => { setRecommendationOffset((current) => current + 5); }}>换一批</Button></header><div className="company-recommendation-tabs" role="tablist">{recommendedTabs.map((tab) => <button type="button" role="tab" aria-selected={activeRecommendation === tab.kind} className={activeRecommendation === tab.kind ? "is-active" : ""} key={tab.kind} onClick={() => { setActiveRecommendation(tab.kind); setRecommendationOffset(0); }}>{tab.label}</button>)}</div><div className="company-recommendation-grid">{recommendedBatch.map((row) => <article key={row.id}><div className="company-recommendation-mark">{String(row.name).slice(0, 1)}</div><button type="button" className="business-link" onClick={() => navigate(`/subsidy/company/${row.id}`)}>{row.shortName ?? row.name}</button><p>{row.industry} · {row.district}</p><div>{companyTags(row).slice(0, 2).map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</div></article>)}</div>{!recommendedBatch.length && <div className="business-empty-hint"><strong>暂无符合培育特征的企业</strong><span>可切换其他培育方向查看候选企业。</span></div>}</section>
       </div> : <section className="company-search-results"><header className="company-results-heading"><div><h2>检索结果</h2><p>匹配到 {resultType === "product" ? activeProducts.length : resultType === "company" ? filteredCompanies.length : filteredCompanies.length + activeProducts.length} 条信息</p></div><div className="company-result-actions"><NativeSelect label="排序方式" value={sort} onChange={setSort} options={[{ value: "relevance", label: "综合排序" }, { value: "social", label: "社保人数优先" }, { value: "capital", label: "注册资本优先" }]} /><Button variant="ghost" onClick={clearSearch}><X data-icon="inline-start" />清空条件</Button></div></header>
         {activeConditions.length > 0 && <div className="business-chip-row">{activeConditions.map(([key, value]) => <button key={key} type="button" className="chip-filter-selected-chip" onClick={() => updateFilter(key, "")}>{filterGroups.flatMap((group) => group.fields).find((field) => field.key === key)?.label ?? (key === "recent" ? "成立时间" : key === "reachable" ? "触达资源" : key)}：{value}<X aria-hidden="true" /></button>)}</div>}
         <div className="company-result-tabs" role="tablist"><button type="button" role="tab" aria-selected={resultType === "all"} className={resultType === "all" ? "is-active" : ""} onClick={() => setResultType("all")}>全部 <Badge variant="secondary">{filteredCompanies.length + activeProducts.length}</Badge></button><button type="button" role="tab" aria-selected={resultType === "company"} className={resultType === "company" ? "is-active" : ""} onClick={() => setResultType("company")}>查企业 <Badge variant="secondary">{filteredCompanies.length}</Badge></button><button type="button" role="tab" aria-selected={resultType === "product"} className={resultType === "product" ? "is-active" : ""} onClick={() => setResultType("product")}>查产品 <Badge variant="secondary">{activeProducts.length}</Badge></button></div>

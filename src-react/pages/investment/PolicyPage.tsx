@@ -73,8 +73,9 @@ export function PolicyPage() {
   const { city } = useCurrentCity();
   const enqueue = useReportExport();
   const canEdit = useAllowedAction("编辑");
-  const policyRows = collection.source !== "loading" && collection.rows.length === 0 ? policies as Row[] : collection.rows;
-  const companyRows = companyData.source !== "loading" && companyData.rows.length === 0 ? companies as Row[] : companyData.rows;
+  // 不再在后端为空/异常时静默回落内置数据（12-01 裁定 D4，与商机地图一致）。
+  const policyRows = collection.rows;
+  const companyRows = companyData.rows;
   const [submitted, setSubmitted] = useState(false);
   const [matchIndustry, setMatchIndustry] = useState("");
   const [matchRegion, setMatchRegion] = useState("");
@@ -130,7 +131,7 @@ export function PolicyPage() {
   return (
     <div className="business-page">
       <PageHeading title="政策管理" description="管理政策项目、通知文件、公示名单与申报匹配" source={collection.source} actions={<ActionButton action="新增" onClick={openAdd}><Plus data-icon="inline-start" />新增政策</ActionButton>} />
-      <PageSection>
+      <PageSection error={collection.source === "unavailable" ? collection.error || "政策服务暂不可用，请稍后重试" : undefined} onRetry={() => void collection.refresh()}>
         <SectionTabs items={[{ key: "project", label: "政策项目", count: policyRows.length }, { key: "notice", label: "通知文件", count: policyNotices.length }, { key: "public", label: "公示名单", count: policyPublicList.length }, { key: "topic", label: "项目课题", count: policyTopics.length }, { key: "match", label: "一键政策匹配" }]} value={tab} onChange={setTab} />
         {tab === "project" && <>
           <ChipFilter groups={policyGroups} value={filter} onChange={setFilter} onSearch={setAppliedKeyword} onReset={() => { setFilter({}); setAppliedKeyword(""); }} keywordPlaceholder="搜索政策名称、发文机构、区域或行业" />

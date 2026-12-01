@@ -19,7 +19,6 @@ import {
   ShieldCheck,
   Users,
   Store,
-  CreditCard,
   type LucideIcon,
 } from "lucide-react";
 
@@ -161,7 +160,7 @@ export const navigationGroups: NavigationGroup[] = [
         icon: Store,
         items: [
           { title: "门店装修", path: "/setting/index", icon: Store },
-          { title: "接口计费", path: "/system/interface-monitoring", icon: CreditCard },
+          { title: "接口监测", path: "/system/interface-monitoring", icon: Activity },
         ],
       },
     ],

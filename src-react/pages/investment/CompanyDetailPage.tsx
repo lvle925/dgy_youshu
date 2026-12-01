@@ -176,14 +176,14 @@ export function CompanyDetailPage() {
   const companyBids = company ? companyBiddingRecords(company.id, String(company.industry ?? "产业")) : [];
   const companyPatents = patentRows.map((row, index) => ({ ...row, id: `${company?.id}-pat-${index + 1}`, name: `${company?.industry ?? "产业"}${index ? "设备协同管理系统" : "关键技术应用方法"}`, number: `${row.number}-${String(company?.id ?? "").replace(/[^A-Za-z0-9]/g, "")}` }));
   const companyTrademarkRows = trademarkRows.map((row) => ({ ...row, name: `${company?.shortName ?? company?.name ?? "企业"}品牌` }));
-  const sections = companyDetailSections.map((section) => ({
-    ...section,
-    children: section.children.map((tag) => ({
+  // 一级角标 = 二级角标之和（12-01 裁定 D2：每家企业的一级与二级数字严格一致，不再沿用需求截图里的常量）。
+  const sections = companyDetailSections.map((section) => {
+    const children = section.children.map((tag) => ({
       ...tag,
       count: tag.key === "received" ? receivedPolicyRows.length : tag.key === "supply-chain" ? supplyNodes.length : tag.key === "contacts" ? contactList.length : tag.count,
-    })),
-    count: section.key === "supply" ? supplyNodes.length : section.key === "outreach" ? contactList.length : section.count,
-  }));
+    }));
+    return { ...section, children, count: children.reduce((sum, tag) => sum + tag.count, 0) };
+  });
   const selectedCategory = sections.find((item) => item.key === activeCategory) ?? sections[0];
   const selectedTag = selectedCategory.children.find((item) => item.key === activeTag) ?? selectedCategory.children[0];
   const subtagCount = sections.reduce((total, section) => total + section.children.length, 0);

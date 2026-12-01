@@ -35,7 +35,7 @@ const favoriteOptions = [
   { title: '走访管理', path: '/myCampus/visitManage/index', icon: 'calendar' },
   { title: '全景洞察', path: '/myCampus/panoramicLnsight/index', icon: 'dashboard' },
   { title: '企业档案', path: '/myCampus/corporateArchives/index', icon: 'folder' },
-  { title: '接口计费', path: '/system/interface-monitoring', icon: 'activity' },
+  { title: '接口监测', path: '/system/interface-monitoring', icon: 'activity' },
   { title: '招投标查询', path: '/bidding/index', icon: 'bidding' },
 ] as const;
 

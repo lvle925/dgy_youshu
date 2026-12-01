@@ -20,17 +20,21 @@ export function ClueDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const canViewSensitive = useAllowedAction("查看敏感信息");
-  const unlocked = (() => { try { const data = JSON.parse(localStorage.getItem("clue-unlocks") || "{}"); return Array.isArray(data.ids) && data.ids.includes(id); } catch { return false; } })();
   const [sensitiveContact, setSensitiveContact] = useState<{ contact: string; phone: string } | null>(null);
+  const [revealing, setRevealing] = useState(false);
   const back = () => (location.key === "default" ? navigate("/business/projectCluesUpdate/index") : navigate(-1));
 
+  // 政务授权单门禁（12-01 裁定 D1）：列表给掩码，明文只经授权接口查阅并写入审计。
   async function revealContact() {
-    if (!row || !unlocked) return;
+    if (!row || revealing) return;
+    setRevealing(true);
     try {
       const contact = await api.sensitiveProjectContact(row.id);
       setSensitiveContact({ contact: contact.contact || "未登记", phone: contact.phone || "未登记" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "无法查阅敏感信息");
+    } finally {
+      setRevealing(false);
     }
   }
 
@@ -52,7 +56,7 @@ export function ClueDetailPage() {
         <div><dt>线索来源</dt><dd>{row.source}</dd></div>
         <div><dt>意愿等级</dt><dd>{row.level} · {row.score} 分</dd></div>
         <div><dt>推荐园区</dt><dd>{row.park}</dd></div>
-        <div><dt>联系人</dt><dd>{unlocked ? (sensitiveContact ? `${sensitiveContact.contact} · ${sensitiveContact.phone}` : `${row.contact || "未登记"} · ${row.phone || "未登记"}`) : "*** · *** **** ****（请先解锁线索）"}{unlocked && canViewSensitive && !sensitiveContact && <ActionButton className="ml-3" size="sm" variant="outline" action="查看敏感信息" onClick={() => void revealContact()}>查看完整号码</ActionButton>}</dd></div>
+        <div><dt>联系人</dt><dd>{revealing ? "正在查阅授权信息…" : sensitiveContact ? `${sensitiveContact.contact} · ${sensitiveContact.phone}` : `${row.contact || "未登记"} · ${row.phone || "未登记"}`}{!sensitiveContact && !revealing && canViewSensitive && <ActionButton className="ml-3" size="sm" variant="outline" action="查看敏感信息" onClick={() => void revealContact()}>查看完整号码</ActionButton>}</dd></div>
         <div><dt>跟进状态</dt><dd><StatusValue value={row.status} /></dd></div>
       </dl>
       <section className="project-stage-timeline" aria-label="项目推进时间轴">

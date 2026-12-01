@@ -358,6 +358,32 @@ export function companyFinancialTrend(company: CompanyRecord) {
   return [0.6, 0.8, 1].map((factor, index) => ({ year: String(2023 + index), revenue: Math.round(profile.revenue * factor), tax: Math.round(profile.tax * factor * 10) / 10, research: Math.round(profile.researchExpense * factor), staff: Math.max(1, Math.round(profile.researchStaff * factor)) }));
 }
 
+export type CultivationKind = "high-tech" | "tech-sme" | "innovative-sme" | "specialized" | "above-scale";
+
+/**
+ * 企业培育候选判定（12-01 裁定 D3）：已持有对应资质的企业不在列，
+ * 按规模、研发投入、知识产权与成长信号等培育特征筛选候选企业。
+ */
+export function cultivationSignals(row: CompanyRecord): Record<CultivationKind, boolean> {
+  const tags = Array.isArray(row.tags) ? row.tags.map(String) : typeof row.tags === "string" ? row.tags.split(/[|、,，]/).map((tag) => tag.trim()).filter(Boolean) : [];
+  const holds = (...names: string[]) => tags.some((tag) => names.some((name) => tag.includes(name)));
+  const scale = String(row.scale ?? "");
+  const smallOrMedium = ["微型", "小型", "中型"].includes(scale);
+  const microOrSmall = ["微型", "小型"].includes(scale);
+  const profile = companyProfile(row);
+  const patents = Number(row.patents ?? 0);
+  const hasIpSignal = patents > 0 || profile.researchStaffRatio >= 10;
+  const hasRdSignal = profile.researchRatio >= 3;
+  const growing = String(row.growth ?? "").includes("新增");
+  return {
+    "high-tech": !holds("高新技术企业") && hasRdSignal && hasIpSignal && profile.researchExpense >= 20,
+    "tech-sme": !holds("科技型中小企业") && microOrSmall && (patents > 0 || hasRdSignal),
+    "innovative-sme": !holds("创新型") && smallOrMedium && (hasIpSignal || hasRdSignal || growing),
+    "specialized": !holds("专精特新") && smallOrMedium && Number(row.score ?? 0) >= 80 && (hasIpSignal || hasRdSignal),
+    "above-scale": !holds("规上") && profile.revenue >= 500 && profile.revenue < 2000 && Number(row.socialSecurity ?? 0) >= 20,
+  };
+}
+
 
 /** 按政策与企业联合哈希稳定抽取获批企业：数量与金额都随「政策 × 企业」变化，避免所有企业得到同一组结果。 */
 export function policyApprovals(policy: CompanyRecord, companies: CompanyRecord[]) {
