@@ -61,7 +61,12 @@ export function useDashboardData() {
     // 任一集合不可用即视为首页数据不可用，由页面透出错误条与重试，而不是静默显示 0。
     const sources = [policies.source, projects.source];
     const source = sources.includes("unavailable") ? "unavailable" : sources.includes("loading") ? "loading" : policies.source;
-    return { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank: hotPolicies.slice(0, 8), hotPolicyCount: hotPolicies.length, totalVisits, source, error: policies.error || projects.error };
+    // 当前城市是否已有接入数据（12-01 裁定 D6）：首页各区块均以政策为主口径，只有政策命中才算接入；
+    // 仅零星线索的区域字串命中（如「江苏省苏州市」）不算，否则会出现「有提示缺失、KPI 却为 0」的半空白态。
+    // 未接入时首页按空态展示，不再用演示曲线填充。
+    const connected = source !== "server" || localPolicies.length > 0;
+    const error = policies.error || projects.error;
+    return { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank: hotPolicies.slice(0, 8), hotPolicyCount: hotPolicies.length, totalVisits, source, error, connected };
   }, [city, policies.rows, policies.source, policies.error, projects.rows, projects.source, projects.error]);
   return { ...data, retry };
 }

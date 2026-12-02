@@ -7,7 +7,7 @@
 | 智慧招商 | 政策、产业链、园区载体、企业与商机分散，难以形成统一研判视图 |
 | 商机洞察 | 企业信号缺少统一匹配、归属保护和从线索到落地的推进记录 |
 | 安商稳商 | 企业迁移风险、诉求受理、走访办理与超期督办缺少闭环 |
-| 平台治理 | 部门、角色、数据范围、敏感信息授权和操作审计各自割裂 |
+| 平台管理 | 部门、角色、数据范围、敏感信息授权和操作审计各自割裂 |
 
 ![有数计划政务工作台首页](docs/screenshots/features/home.png)
 
@@ -72,7 +72,6 @@
 | 商机地图圈选结果名单（轻遮罩对照围栏） | [查看截图](docs/screenshots/features/map-results-drawer.png) |
 | 企业查询 | [查看截图](docs/screenshots/features/company-search.png) |
 | 招投标查询 | [查看截图](docs/screenshots/features/bidding.png) |
-| 商机大厅 | [查看截图](docs/screenshots/features/business-hall.png) |
 
 #### 商机洞察
 
@@ -80,10 +79,11 @@
 | --- | --- |
 | 商机摸排 | [查看截图](docs/screenshots/features/business-investigate.png) |
 | 企业扩张 | [查看截图](docs/screenshots/features/enterprise-expansion.png) |
-| 项目线索 | [查看截图](docs/screenshots/features/project-clues.png) |
+| 商机大厅 | [查看截图](docs/screenshots/features/business-hall.png) |
 | AI 外呼任务 | [查看截图](docs/screenshots/features/ai-outbound-tasks.png) |
 | AI 通话记录 | [查看截图](docs/screenshots/features/ai-outbound-records.png) |
 | AI 外呼数据看板 | [查看截图](docs/screenshots/features/ai-outbound-dashboard.png) |
+| 项目线索 | [查看截图](docs/screenshots/features/project-clues.png) |
 
 #### 安商稳商
 
@@ -96,7 +96,7 @@
 | 企服保障 | [查看截图](docs/screenshots/features/guarantee.png) |
 | 走访管理 | [查看截图](docs/screenshots/features/visit-manage.png) |
 
-#### 平台治理
+#### 平台管理
 
 | 页面 | 截图 |
 | --- | --- |
@@ -107,7 +107,7 @@
 | 三员权限边界与角色配置 | [查看截图](docs/screenshots/features/role-permissions.png) |
 | 操作日志 | [查看截图](docs/screenshots/features/logs.png) |
 | 操作日志统计 | [查看截图](docs/screenshots/features/log-statistics.png) |
-| 系统与门户配置 | [查看截图](docs/screenshots/features/system-settings.png) |
+| 门店装修（系统与门户配置） | [查看截图](docs/screenshots/features/system-settings.png) |
 | 接口监测（调用记录 / 已开通接口 / 接口密钥） | [查看截图](docs/screenshots/features/interface-monitoring.png) |
 
 #### 详情与流程状态
