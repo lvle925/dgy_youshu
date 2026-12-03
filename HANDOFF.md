@@ -9,17 +9,18 @@
 
 「有数计划 · 政务招商与安商稳商工作台」：React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui(base-nova) + Recharts 前端，Spring Boot + MySQL 8.4 后端。面向政府委办局、园区管委会内部使用，**纯 ToG 岗位授权模式（12-01 用户已裁定：无积分/解锁/CRM/计费等商业化表达，联系方式走「授权查看明文 + 审计留痕」单门禁）**。视觉体系「霁蓝鎏金 + 空间感 Bento」，设计 token 在 `src-react/globals.css` 与 `src-react/business-pages.css`。
 
-## 2. 当前状态（2026-12-02 封版）
+## 2. 当前状态（2026-12-03 对齐原版修复轮 · 已完成并提交推送）
 
 | 项 | 值 |
 | --- | --- |
 | 仓库 / 分支 | https://github.com/lvle925/dgy_youshu ，`main` |
-| 本地提交 | `e520860` → `1122268` → `f063914`（审计修复 + 交付包）→ `a3338e1`（文档）→ `3aac82d`（用户裁定 D1–D4 落地 + 交付包）→ `ba75bb7`（文档）→ `3ccd1cb`（尾项收尾 + 截图 + 交付包）→ `30bde3b`（文档）→ `c015acb`（D6 + README 分组 + 交付包）→ 本次文档提交，基于 `8a760c4` |
-| 远端状态 | 与 `origin/main` 同步（封版推送结果见 `PROJECT_SESSION_SUMMARY.md` §13.10） |
-| 工作区 | 全部提交，工作区干净 |
-| 同事输入 | `dgy_youshu/` 与 `dgy_youshu-develop_glf.zip` 已于 11-27 按用户要求移入回收站，**不再跟踪、不再合并** |
-| 交付包 | **已按本轮源码重建并从解压目录验证**：前端 `main-U-Mvm-fq.js` / `main-R3oxKPKN.css`，`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74`（第三轮起后端无改动），ZIP 122 项 / 31,336,684 字节 |
-| 当前状态 | **已封版**。附件五模块逐项审计并落地；用户裁定 D1–D6 全部实现（D5 接受现状）；全仓静默回落清零；开发实例与代码一致；README 截图表与五模块导航对齐。按用户决定保持现状：其余 38 张旧截图不全量重拍、开发库死表与 D7 后端分页暂不动（见 §9 剩余事项） |
+| 本地提交 | `e520860` → `1122268` → `f063914` → `a3338e1` → `3aac82d` → `ba75bb7` → `3ccd1cb` → `30bde3b` → `c015acb`（D6 + README 分组 + 交付包）→ `8ca9a2a`（封版文档）→ `1e54cd0`（对齐原版五批代码 + 交付包）→ 文档批（交接文档 + README + 53 张截图） |
+| 远端状态 | 推送前核对 `origin/main` 仍 `8ca9a2a`；推送后 `origin/main` == 本地文档批提交 |
+| 工作区 | 干净：本轮成果已分两批提交（`1e54cd0` 代码 + 交付包；文档批含交接文档、README、53 张截图）。`.recon/` 仍被 gitignore，只在本机 |
+| 当前任务 | 封版之后用户提出的新需求：把复刻对齐原版 SaaS「有数计划平台」（`https://admin.qiliance.com/`）的全部功能（页面结构、弹窗、二级页面、筛选条件、模拟数据），原话「全部对照好 懂吧？全部修复」。**五批代码 + 集成回归 + 交付包重建 + 全量截图重拍已完成**，并经用户确认提交推送。封版结论（D1–D8、附件五模块审计）不受影响，继续有效 |
+| 修复进度 | A1 企业查询 + 商机地图 ✅ · B 产业图谱 / 供应链 / 园区楼宇 ✅ · A2 企业详情 ✅ · D 首页 / 政策 / 商机洞察 / 平台管理 ✅ · C 安商稳商六页 ✅ · 集成回归（27/0，5200 与 5299 各一次）+ 断网 D4 + 交付包重建 + 解压 compose 验证 ✅ · docs/screenshots 全量重拍 53 张 ✅ · 两批提交推送 ✅。明细见 §9 开头「最新」一节 |
+| 交付包 | **已重建（12-03）**：前端 `main-Dc8HyM8c.js` / `main-DHlgixGE.css`（104 资源），`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74` 不变，ZIP **147 项 / 31,419,973 字节**；`site-final` 与 `dist` 一致；隔离 compose（5299/3399）回归 0 问题后已 `down -v` |
+| 差异清单 | `.recon/qiliance/功能差异清单.md`（26 页逐项 checkbox，权威缺口清单）。**`.recon/` 在 `.gitignore` 里，只存在于本机，不随 git 走** |
 
 ## 3. 跑起来
 
@@ -118,15 +119,159 @@ npm run dev -- --host 127.0.0.1 --port 5200   # 当前验收入口，代理到 8
 - 每批至少跑 `npx tsc --noEmit` + `npm run build`，涉及交互的批次在本机浏览器实测后再提交。
 - 交付前在用户本机 Docker 验证 → 提交 → 推送 GitHub（本项目既有节奏）。
 
-## 9. 当前交接状态（2026-12-02 封版；第三、四轮记录见下）
+## 9. 当前交接状态（2026-12-03 更新：对齐原版修复轮已完成并提交推送；封版与更早轮次记录见下）
+
+### ⚠ 最新：对齐原版修复轮（2026-12-02 ~ 12-03，已完成并提交推送）—— 接手先读这一节
+
+**一句话**：用户要求把复刻对齐原版 SaaS「有数计划平台」（`https://admin.qiliance.com/`）的全部功能（页面结构、弹窗、二级页面、筛选条件、模拟数据），原话「全部对照好 懂吧？全部修复」。**A1 / A2 / B / D / C 五批已全部完成**，集成回归（27 路由 problems=0，开发 5200 与打包 5299 各一次）、断网 D4 实测、交付包重建（dist / site-final / ZIP 147 项）与解压 compose 验证均已通过。**收尾已完成：用户决策全量重拍 docs/screenshots 53 张（已从重建打包实例采集）；经用户确认分两批提交并推送（`1e54cd0` 代码 + 交付包、文档批）。**
+
+#### 接手第一步（按顺序做）
+
+1. 读本节与 `.recon/qiliance/功能差异清单.md`（26 页 checkbox 已全部勾选或标注有意差异）、`.recon/qiliance/修复约定.md`。
+2. **`.recon/` 在 `.gitignore` 里**：差异清单、153 张原版截图、48 份快照、探针与回归脚本只在本机。接手方若不在本机，先把整个目录带过去。
+3. `git status --short` 应干净；`npx tsc --noEmit` 0 错误。
+4. 复核（可选）：`npm run dev -- --host 127.0.0.1 --port 5200` 后跑 `.recon/qiliance/regress-replica.mjs`（应 27/0）。
+5. 本轮已收尾。后续再改前端：复跑 §9 集成 1–7，重拍受影响截图，更新文档，经用户确认后提交推送。
+
+**怎么做最稳**：整页改写在主会话里直接写，一次一个文件，每一步跑 `tsc`（本轮委派子代理连续失败的教训见本节末）。
+
+#### 证据怎么看
+
+| 证据 | 位置 | 内容 |
+| --- | --- | --- |
+| 原版首屏 | `shots/00-home.png`、`shots/02-policy.png` … `shots/26-visit-manage.png`（`27-bidding.png` 是原版 404 页） | 1440×900 截图 |
+| 原版首屏文本 | `snap/<序号>-<页面>.txt`（26 份） | 精确文案、表头、筛选项，以它为准 |
+| 企业查询高级筛选抽屉 | `shots/30-company-search-advanced*.png`（5 张）、`snap/30-company-search-advanced.txt` | 40 维度抽屉 4 屏 |
+| 企业详情 | `snap/31-company-detail.txt`（初始态）、`snap/32-detail-tab-01…09.txt`（9 个一级 Tab）、`snap/33-detail-sub-01/02.txt`、`snap/34-detail-cat-01/02.txt`、`snap/35-detail-categories.json`；截图 `shots/31-company-detail-01.png`、`shots/36-detail-cat-0X-0N.png`（9 个大类滚动 23 张）、`shots/37-detail-address-map-modal.png` | A2 的全部依据 |
+| 页内 Tab | `shots/38-*.png`（24 张，如 `38-policy-通知文件`、`38-hall-企业分析`、`38-campus-楼宇管理`、`38-archives-迁出企业`、`38-guarantee-科技企业培育`） | **只有截图，没有文本快照**；看图抄结构，文案拿不准就回原版核对（见下「原版探针须知」） |
+| 复刻对照 | `replica/shots/*.png`（封版版 26 页 + 本轮 `after-*.png`）、`replica/snap/*.txt`、`snap/compare-structure.txt` | 改前 / 改后对照 |
+
+#### 工作区未提交代码 = 已完成的 A1、A2、B、D、C 五批（下表为 A1、B 两批明细；A2/D/C 见差异清单勾选与下文「各批完成情况」）
+
+| 状态 | 文件 | 批次 | 内容 |
+| --- | --- | --- | --- |
+| 修改 | `src-react/pages/investment/CompanySearchPage.tsx` | A1 | 整页重写：蓝色 Hero 搜索框（批量查询 + 搜一下）、常用搜索 chips、高级筛选入口、4 张 KPI、5 张快捷卡、推荐卡（彩色标签 + 6 行工商信息）、结果表 8 列（企业名称 / 标签 / 营业额 / 纳税额 / 注册资本 / 主营产品 / 注册地址 / 经营地址）+ 卡片 / 列表切换 |
+| 修改 | `src-react/pages/investment/BusinessMapPage.tsx` | A1 | 工具栏（矩形 / 圆形 / 框选 / 拖动 / 重置）+ 圆形圈选 + 接入同一个高级筛选抽屉 |
+| 修改 | `src-react/components/SpatialMap.tsx` | A1 | 圆形绘制模式（与矩形 / 多边形共用选区逻辑） |
+| 修改 | `src-react/lib/companyDetailData.ts` | A1 | `companyProfile()` 扩展出筛选用的派生字段；新增 `companyTagList()`、`parseCapitalAmount()` 和约 40 组筛选项常量。**原有导出全部保留** |
+| 新增 | `src-react/lib/companyFilterOptions.ts`（414 行） | A1 | 约 40 个筛选维度（13 个分组）与匹配逻辑：`companyFilterGroups` / `companyFilterDefinitions` / `filterProfile` / `matchesCompanyFilters` / `listCompanyConditions` / `removeCompanyCondition` / `companyFilterOptionSources` |
+| 新增 | `src-react/components/shared/CompanyFilterDrawer.tsx`（351 行） | A1 | 企业高级筛选抽屉（企业查询、商机地图共用）：13 组 271 个标签，顶部固定「已选择条件」chips + 查询 / 重置，区间维度带「自定义」；抽屉内是草稿，点查询才应用 |
+| 新增 | `src-react/pages/investment/CompanySearchPage.css`、`BusinessMapPage.css` | A1 | 页面专属样式 |
+| 修改 | `src-react/pages/investment/IndustryChartPage.tsx` | B | A–Z 索引条 + 行业卡（封面图 + 企业数）+ 上游 / 中游 / 下游三列节点看板（节点标签、列级收起 / 全部）+ 节点 Sheet + 地区 / 产业园 / 开发区 / 产业分类筛选 |
+| 修改 | `src-react/pages/investment/IndustrySupplyPage.tsx` | B | 国民经济 / 战略新兴两 Tab + 左侧行业树 + 地区 / 活跃产业园 / 关键词 + 链卡墙（全部 / 上游 / 中游 / 下游） |
+| 修改 | `src-react/pages/investment/ParksBuildingsPage.tsx` | B | Hero 四大 Tab + 搜索一下；园区楼宇数 / 注册企业数 / 经营企业数三组数值区间（替换低 / 中 / 高）+ 自定义；概况 / 注册企业 / 经营企业（分层统计）/ 代表企业列；产业载体 Tab 专属筛选（管辖 / 基地类型 8 类）与 7 列；园区卡片图片；分页 |
+| 修改 | `src-react/lib/parksBuildingsData.ts` | B | `parkProfile` / `carrierProfile` / `formatScale` / `matchesRangeOptions` / `parkRegisteredEnterprises` / `parkOperatingEnterprises` 及区间、载体类型常量 |
+| 新增 | `src-react/lib/industryChainData.ts`（356 行） | B | `chainIndustries` / `chainTiers` / `industryCategories` / `chainCoverImage` / `supplyTabs` / `supplySectorTree` / `supplyChainsFor` / `supplyCompaniesFor` / `industrySegmentCompanies` 等 |
+| 新增 | `src-react/pages/investment/IndustryChartPage.css`、`IndustrySupplyPage.css`、`ParksBuildingsPage.css` | B | 页面专属样式 |
+
+对应差异清单 2.3–2.7 的 21 个 checkbox 已勾选。
+
+**已做的验证（12-03 集成阶段，全部通过）**：
+
+- 浏览器（5200 开发实例）核过结构：A1/B 各页与原版一致（`replica/shots/after-03…after-07*.png`）；A2 企业详情（`after-07b-company-detail.png`、`after-07b-detail-*.png`）、D 各页（`after-00-home.png`、`after-02-policy*.png`、`after-08-investigate.png`、`after-09-hall*.png`、`after-10-expansion.png`、`after-11-outbound*.png`、`after-15-store-decor.png`、`after-16-members.png`、`after-20-interface*.png`）、C 六页（`after-21-panoramic.png`、`after-22-campus-admin.png`、`after-23-corporate-archives.png`、`after-24-migration-warning.png`、`after-25-guarantee.png`、`after-26-visit-manage.png`）均与原版对照通过。
+- 全量回归 `regress-replica.mjs`：**27 路由 problems=0**，开发 5200 与打包实例 5299 各跑一次，结果落盘 `replica/regress-summary.json`。
+- 断网 D4 实测：stub `window.fetch` 拒绝 `/api/` 后从 `/home/index` 重新挂载各页，错误条 + 重试出现、表格仅 1 行占位（无 seed 静默回落）。注意 pushState+popstate 到**同一路由**不会 remount，必须从别的路由导航过去。
+- 静态：`tsc` 0 错误；禁用词 / 静默回落扫描干净（`seed:` 参数与 MemberPage「人工解锁」为合法命中）。
+- 交付包：`dist/` 重建 104 资源（`main-Dc8HyM8c.js` / `main-DHlgixGE.css`），`deploy/docker-package/frontend/site-final/` 与 dist `diff -rq` 完全一致，ZIP 147 项 / 31,419,973 字节，`app.jar` MD5 不变；隔离目录 compose（5299/3399）`up -d --build` 回归 0 问题 + 详情 / 登录 / 404 探针干净，已 `down -v`。
+
+**已知待复核 / 有意保留**：
+
+1. 商机地图底图依赖腾讯地图 Key，开发实例无 Key 时底图空白属环境配置，非代码问题；圈选与结果抽屉已验证。商机地图页已补 `InlineError` + 重试（与其余页面一致）。
+2. 产业图谱 / 供应链封面图仍共用 `public/images/youshu-industry-campus-4k.webp`（`chainCoverImage`），原版每卡图不同——有意简化，未改。
+3. 园区楼宇 Hero 按钮文案「搜索一下」与差异清单「搜一下」二选一，现用「搜索一下」。
+4. 部分工作副本是 LF（`core.autocrlf=true`，提交时 git 规范化，无实质影响）。
+
+#### 已完成批次 A2：企业详情（差异清单 2.8，12-03 完成；下方规格为实施依据，已实现）
+
+完成情况：`CompanyDetailPage.tsx` / `companySummary.tsx` 重写，新建 `companyDetailContent.ts`、`companyDetailSections.tsx`、`CompanyDetailPage.css`。初始态常驻全量标签矩阵（9 大类 46 子标签带角标、0 置灰）、聚焦态大类内同页纵向堆叠 + 锚点、基础信息补乡镇/街道与工商电话、联系方式 6 列、股权树状图 / 供应链链路图 + 四组筛选、工商变更/招聘动态/招投标筛选与列结构齐备；D2 角标求和、不可用态重试、次级错误条、无静默回落均保留。浏览器核对见 `after-07b-*.png`。
+
+文件：改 `CompanyDetailPage.tsx`、`companySummary.tsx`；新建 `src-react/lib/companyDetailContent.ts`（各子标签的内容数据，按企业 ID 用 `stableHash` 生成）、`src-react/pages/investment/companyDetailSections.tsx`（段落组件：`SectionTitle` / `KeyValues` / `EquityTree` / `SupplyChainGraph` / `EmptySection`）、`src-react/pages/investment/CompanyDetailPage.css`。**不要再改 `companyDetailData.ts`**（A1 刚大改过，需要什么先 Read 最新版再用）。
+
+缺失清单（7 项）：
+
+1. 基础信息补「乡镇 / 街道」「工商电话」。
+2. 初始态改为**常驻全量标签矩阵**：一级 Tab 下方按列平铺 9 大类全部 46 个子标签（带角标，0 置灰）。
+3. 聚焦态改为**大类内所有子标签内容同页纵向堆叠**，子标签行作锚点（原版是堆叠，不是切换式）。
+4. 联系方式表改 6 列：联系方式 / 联系人 / 关键人（高管标签）/ 地区 / 运营商 / 职位。
+5. 股权图谱改树状图（股东 → 持股比例 → 企业）；供应链改链路图（上游原料节点 → 主体 → 下游产品节点，带企业数），筛选：节点企业 / 所属园区 / 上下游企业 / 示范园区。
+6. 工商变更：日期区间 + 项目 / 内容搜索，表（序号 / 变更日期 / 变更项目 / 变更前 / 变更后）；招聘动态：状态筛选（不限 / 有效 / 已失效）+ 8 列（序号 / 发布日期 / 招聘岗位 / 月薪 / 学历 / 经验 / 办公地点 / 详情）；招投标：省份地区 / 信息类型 / 发布日期区间筛选。
+7. （可选）地址位置弹窗用带楼宇的 3D 底图。
+
+各大类的内容要点（工商信息三列键值表、专利 / 商标 / 软著等研发能力各段同页堆叠等）见差异清单 2.8「各大类内容要点」。必须保留：D2 角标求和、不可用态重试与次级错误条、无静默回落。
+
+#### 已完成批次 D：首页 / 政策 / 商机洞察 / 平台管理（差异清单 2.1、2.2、2.9–2.12、2.14、2.15、2.19，12-03 完成；下表为实施依据，已实现）
+
+三小批均已完成并逐页浏览器对照（截图见上）。行数为实施前现状，仅供回溯。
+
+| 小批 | 页面 → 文件 | 要补的内容 |
+| --- | --- | --- |
+| D-1 | 政策管理（2.2）→ `src-react/pages/investment/PolicyPage.tsx`（178 行），新建 `src-react/lib/policyExtraData.ts` | 补贴类型补齐到 23 类；补贴行业 20 类；统计栏补「政策条数 / 资助企业总数（可点）/ 资助总额合计」；「查看政策」操作列；通知文件 / 公示名单 / 项目课题三个 Tab 各自的统计栏 + 筛选 + 列结构；一键政策匹配输入提示 ≥5 字符 |
+| D-2 | 企业扩张（2.11）→ `src-react/pages/opportunity/EnterpriseExpansionPage.tsx`（94 行），新建 `src-react/lib/expansionData.ts` | 四组筛选：企业规模 6 档（0-20 / 21-40 / 41-60 / 61-80 / 81-100 / 自定义）、扩张意愿 8 项（购地需求 / 厂房租赁 / 楼宇租赁 / 人力成本 / 人才资源 / 政策补贴 / 产业匹配 / 资源补贴）、扩张区域（城市 / 省份）、扩张纬度 5 项（资本扩张 / 团队扩张 / 战略动态 / 业务增长 / 研发投入）+ 自定义。表列：扩张信息（企业名 + 上次扩张 N 天前）/ 意愿度环形仪表 / 扩张需求图标列 / 目标区域 / 预计投资 / 产值预估 / 扩张频率 / 操作（监控） |
+| D-2 | 商机大厅（2.10）→ `src-react/pages/opportunity/BusinessHallPage.tsx`（176 行） | 模型概述规则芯片；企业分析 5 个子 Tab（战略产业分布 / 区域分布 / 政策对比 / 图谱分析 / 融资榜单）+ 行业分析图；卡片 / 列表切换；导出；图标列（主营业务 / 在招工 / 新专利 / 备案网站 / 主体数量 / 科技创新 / 融资信息） |
+| D-2 | 商机摸排（2.9）→ `src-react/pages/opportunity/BusinessInvestigatePage.tsx`（50 行） | 保留「摸排任务」概念和「转招商跟进」（ToG），补 国民行业 / 战新行业 / 地区 / 标签 / 日期区间筛选 + 导出 + 排序 |
+| D-3 | 首页（2.1）→ `src-react/HomeDashboard.tsx`（207 行）、`src-react/lib/useDashboardData.ts`（72 行） | 三张 KPI 卡各换 3 项子指标 + 涨跌角标（政策总数据：项目政策 / 政策通知 / 政策公告；补贴企业金额：获批企业数 / 监控企业数 / 报告导出量；访问总量：昨日 / 7 天 / 30 天访问量）+ 每卡右侧迷你趋势图；热门政策榜单前三名奖牌图标。**D6 的未接入态（`connected` 判定 + 「切回上海市」）必须保留** |
+| D-3 | AI 外呼（2.12）→ `src-react/pages/opportunity/OutboundSetup.tsx`（111 行） | 话术弹窗字数上限改 100 / 100 / 200（现为 300）；加「新增话术」 |
+| D-3 | 门店装修（2.14）→ `src-react/pages/admin/SettingPage.tsx`（91 行） | 4 个图片字段（平台 logo / 小程序二维码 / 公众号二维码 / 平台介绍图片）改为上传 + 预览，图片以 dataURL 存入 tenantSettings，保留 URL 输入 |
+| D-3 | 人员管理（2.15）→ `src-react/pages/admin/MemberPage.tsx`（257 行） | 加「新增管理员 / 启用 / 禁用」按钮组 + id 列。**权限模型不要顺手改**：没有对应接口的按钮先做前端态，并在汇报里说明 |
+| D-3 | 接口监测（2.19，ToG 口径下可补）→ `src-react/pages/admin/InterfaceMonitoringPage.tsx`（107 行） | 日期区间筛选、导出。不加计费列 |
+
+不动的：项目线索（2.13，ToG 已裁定，卡片流只是「可借鉴」，要不要做问用户）、操作日志 / 日志统计 / 角色管理（2.16–2.18，有意差异或已一致）、招投标查询（2.26，原版已下线）。页面专属样式写各自的 `<Page>.css`；CSV 导出复用已有的 `src-react/lib/exportCsv.ts`（`downloadCsv` / `saveBlob`）。改 `PolicyPage` / `BusinessHallPage` / `BusinessInvestigatePage` 时保住 D4（无静默回落、错误条 + 重试）。
+
+#### 已完成批次 C：安商稳商六页（差异清单 2.20–2.25，12-03 完成；下表为实施依据，已实现）
+
+六页均已重写/补齐并浏览器对照（`after-21…after-26*.png`），新建 `stabilityData.ts` 与各页 CSS；集成阶段另为六页 + 商机地图补了 `InlineError` 错误条 + 重试（D4）。行数为实施前现状，仅供回溯。
+
+| 页面 → 文件 | 要补的内容 |
+| --- | --- |
+| 园区管理（2.21 ★★★）→ `CampusAdminPage.tsx`（45 行） | 4 个 Tab：载体管理（列：园区载体 / 园区地址 / 地址监控 / 电子围栏 / 入驻企业 / 入驻率 / 状态 / 占地面积 / 操作）；楼宇管理（子 Tab 设计中 / 列表 / 楼宇特征 / 企业信息；导入导出；「共 N 栋楼，已入住 / 空置 / 已出租」汇总；楼宇卡片墙）；组织管理（园区员工表 9 列 + 园区载体 / 园区角色 / 所属上级 / 园区状态 / 姓名 5 组筛选 + 新增）；角色管理（园区角色表） |
+| 企业档案（2.22 ★★★）→ `CorporateArchivesPage.tsx`（136 行） | 在现有入驻企业表上补 6 张 KPI（带「较上月」）+ 分享看板；新增 迁出企业 / 消亡企业 / 企业负责人 三个 Tab（各自 KPI + 筛选 + 表） |
+| 企服保障（2.24 ★★★）→ `GuaranteePage.tsx`（115 行） | 新增 4 个 Tab，各自 KPI + 筛选 + 表：年报申报 / 科技企业培育（打分卡进度条）/ 政策到期提醒 / 政策智能匹配；保留现有「诉求受理」 |
+| 全景洞察（2.20 ★★）→ `PanoramicInsightPage.tsx`（102 行） | 全局视角 / 用户视角切换；园区载体 / 园区名称下拉；指标配置；5 张 KPI（入驻企业数量 / 载体企业数量 / 科技型企业数量 / 园区规模 / 园区总产值）；园区监管报告（含指标定制）；精准培育两图（入驻企业数量趋势折线、迁移趋势柱图）；走访工单表 + 风险表 |
+| 迁移预警（2.23 ★）→ `MigrationWarningPage.tsx`（99 行） | 风险驱动 / 推力驱动 / 拉力驱动三组筛选；「趋势变化」列；操作「反馈」；Tab 企业融合 / 迁移趋势 |
+| 走访管理（2.25 ★）→ `VisitManagePage.tsx`（61 行） | 补 触发来源 / 创建人 / 优先级 三列与对应筛选 |
+
+每个 Tab 的精确列名、筛选项、KPI 名称以差异清单对应小节、`snap/21-*.txt` … `snap/26-*.txt` 和 `shots/38-*.png` 为准。
+
+#### 集成验证与交付（12-03 已执行 1–7；8–10 待用户决策 / 确认）
+
+1. ✅ `npx tsc --noEmit` 0 错误；全仓禁用词与静默回落扫描干净。
+2. ✅ 全量回归 `regress-replica.mjs`：27 路由 problems=0（开发 5200 一次）。脚本检查渲染厚度、禁用词 / 商业化词泄露、横向溢出、页内 Tab、错误条，截图 `replica/shots/after-*.png`，结果 `replica/regress-summary.json`。
+3. ✅ 断网 D4 实测：stub fetch 拒绝 `/api/` 后从 `/home/index` 重新挂载，错误条 + 重试出现、无 seed 回落。（pushState+popstate 到同路由不 remount，须从别的路由导航。）
+4. ✅ 构建：分批删 `dist/assets`（每批 ≤40）后 `npx vite build --emptyOutDir false`（104 资源，`main-Dc8HyM8c.js` / `main-DHlgixGE.css`）；同步 `site-final` 并 `diff -rq` 一致。
+5. ✅ 后端没改，`app.jar` MD5 `7e1a51bd87c503de7d58bba19786ad74` 不变。
+6. ✅ `python -I deploy/build-zip.py deploy/docker-package deploy/youshu-docker-package.zip` → **147 项 / 31,419,973 字节**（资源 79→104 导致项数 122→147，旧文档「122 项」已过期）。
+7. ✅ 隔离目录 compose（`MYSQL_HOST_PORT=3399`、`WEB_HOST_PORT=5299`）`up -d --build`，`BASE=http://127.0.0.1:5299` 回归 problems=0 + 线索 / 园区 / 政策详情、登录（快捷登录）、404 探针干净；已 `down -v`。开发栈 5200/8080 未受影响。
+8. ✅ `docs/screenshots/`：用户决策**全量重拍**；12-03 已从重建后的打包实例（5299）重拍全部 **53 张**（47 页面/交互态 + 6 张 1440×598 模块总览），README「截图与当前交付包一致」的声明继续成立。采集脚本在 `C:/Users/Administrator/ego/youshu-verify-20261203/shoot-docs.mjs` / `fix-shots.mjs` / `make-overviews.py`。
+9. ✅ 文档：本文 §2 / §9 与 `PROJECT_SESSION_SUMMARY.md` §13.11 已更新；README 补「对齐原版的全量业务视图」亮点。
+10. ✅ 提交与推送：用户确认后执行；`1e54cd0`（代码 + 交付包）+ 文档批（交接文档 / README / 53 张截图）；推送前 `git fetch` 核对 `origin/main` 仍 `8ca9a2a`。
+
+#### 原版探针须知（需要回看原版时）
+
+- **原版只读**：不要点「确定 / 保存 / 删除 / 提交 / 导出」。登录用用户提供的账号（凭据在用户 12-02 的消息里，**不要写进仓库文档**）；12-02 登录没有出现验证码，出现验证码就问用户。
+- ego-browser：`ego-browser nodejs <<'EOF' … EOF`（Git Bash heredoc）。每次调用都是新进程，视口要在脚本开头重设 `Emulation.setDeviceMetricsOverride({width:1440,height:900,deviceScaleFactor:1,mobile:false})`；`page.fill()` 没有 `label` 选项。原版是 hash 路由的抽屉式 SPA，`goto` 不会重载，切页用 `page.reload()`；Ant Design 的 Tab 要用真实 `page.click`（合成 `el.click()` 对 Vue 处理器有效，对 Ant Tab 无效）；接口用 `page.fetch()`。
+- 现成脚本（`.recon/qiliance/`）：`probe.mjs` 通用抽取器、`run-original.mjs` / `run-replica.mjs` 整站抓取、`compare.py` 结构比对、`drill1–11.mjs` 专项探针（高级筛选抽屉、企业详情滚动、页内 Tab 等）、`lib.mjs`（`ctx` / `go` / `clickText` / `save`）、`regress-replica.mjs` 复刻回归。
+
+#### 本轮踩过的坑
+
+- **整页级改写不要委派给子代理**：A1 两次、A2 四次都以「Upstream response stream was interrupted」或「Model request failed」收场，而且失败时一个文件都不落盘；同时启动 5 个子代理触发「Concurrency limit exceeded」。这类页面在主会话里直接做，一次一个文件、每步跑 `tsc`；一定要委派就一次只跑一个，并要求每次写入 ≤150 行。
+- 被中断的批次可能留下「有 import、没有文件」的 CSS：`import "./CompanySearchPage.css"` 找不到文件时 Vite 报 Failed to resolve import，页面整页空白。**页面里写了 `import "./X.css"`，就必须有对应的 `src-react/pages/<module>/X.css`。**
+- 用脚本改过文件后，Edit 工具会报「File has been modified since read」，重新 Read 再 Edit。
+- 经 Bash heredoc 传给 Python 的长文本会把 `\\` 折成 `\`（触发 `\U` 转义错误）：长文本先用 Write 工具落盘，再用 Python 拼接；`.md` 和历史文件保持 CRLF。
+- **SPA 同路由 pushState+popstate 不会 remount**：断网探针若导航到当前已在的路由，旧在线数据会残留，看起来像「seed 回落」。必须从 `/home/index` 等别的路由再导航过去，才是真正重新挂载。
+- 回归 / 断网探针里 `rows=1` 通常是 DataTable 的「暂无数据」占位行，不是数据行；判断空态看占位文案而非行数。
+- 页面级 localStorage 配置（如全景洞察的 KPI / 报告 / 图表勾选）会跨 reload 保留：交互测试改过勾选后，截图前必须 `localStorage.removeItem` 相关 key 再 reload，否则截图缺指标。
+
+#### 继续有效的裁定
+
+D1 纯 ToG（无积分 / 解锁 / CRM / 计费，联系方式走授权查看 + 审计）、D2 角标求和、D3 培育特征筛选、D4 无静默回落、D5 保留 `SectionTabs`，以及差异清单 §3「有意为之的差异」表，在本轮全部继续有效——对齐原版时遇到与它们冲突的功能（积分解锁、转 CRM、接口计费、操作日志 SQL 明细），**不要补回来**。封版时用户决定保持现状的事项（见下「剩余事项」）也不变。
 
 完整原始需求与五模块验收清单：`C:\Users\Administrator\.codex\attachments\55091c29-229d-4303-bbd5-964373d134ad\已粘贴的文本.txt`，末尾一句「这些都一致了吗？」已在第二轮逐项回答（见下文与 `PROJECT_SESSION_SUMMARY.md` §13.7）。接手时请将该附件与本节一起阅读；**附件中与 ToG 裁定冲突的条目（积分解锁、转 CRM、接口计费）以用户裁定为准，不要再补回来。**
 
 ### Git 与服务
 
-- 分支 `main`。提交序列：`e520860`（业务代码）→ `1122268`（上一轮交接文档）→ `f063914`（第二轮审计修复 + 交付包）→ `a3338e1`（第二轮文档）→ `3aac82d`（第三轮 D1–D4 落地 + 交付包）→ 本次交接文档提交。
-- 推送：`ba75bb7`、`3ccd1cb`、`30bde3b` 已推送；`c015acb` 与本次文档提交为封版推送，结果见 `PROJECT_SESSION_SUMMARY.md` §13.10。
-- 本地 Compose 项目 `youshu-local`（API `127.0.0.1:8080`、MySQL `127.0.0.1:3307`）与 Vite `127.0.0.1:5200` 在跑；**API 镜像已于第四轮重建（17:45），开发库旧审计行已清理**，开发实例与代码一致。`youshu-test` 与 `youshu-verify-takeover` 均已 `down`。
+- 分支 `main`。提交序列：`e520860`（业务代码）→ `1122268` → `f063914`（第二轮审计修复 + 交付包）→ `a3338e1` → `3aac82d`（第三轮 D1–D4 落地 + 交付包）→ `ba75bb7` → `3ccd1cb`（第四轮尾项 + 交付包）→ `30bde3b` → `c015acb`（封版：D6 + README + 交付包）→ `8ca9a2a`（封版文档）。**之后没有新提交**；12-03 核对 `HEAD` == `origin/main` == `8ca9a2a`。
+- 工作区 16 个未提交代码文件 = 对齐原版修复轮已完成的部分（清单见本节开头），**未打包、未推送**。本轮提交建议分两批：「代码 + 交付包」与「文档」；推送前先 `git fetch` 确认远端仍是 `8ca9a2a`。
+- 本地 Compose 项目 `youshu-local`（API `127.0.0.1:8080`、MySQL `127.0.0.1:3307`）在跑，API 镜像仍是 12-01 17:45 构建的那版（封版后后端无改动），开发库审计行已清理。**Vite `127.0.0.1:5200` 在 12-03 交接时没有运行**，接手后用 `npm run dev -- --host 127.0.0.1 --port 5200` 启动。`youshu-test` 与 `youshu-verify-takeover` 均已 `down`。
 
 ### 对「这些都一致了吗」的回答
 
@@ -216,6 +361,7 @@ npm run dev -- --host 127.0.0.1 --port 5200   # 当前验收入口，代理到 8
 
 ### 接手待办
 
-1. 封版状态以 `origin/main` 的 `c015acb` + 本次文档提交为准；新需求到来前不需要再改代码。
+1. **先完成「对齐原版修复轮」的剩余批次**（规格见本节开头「最新」）：A2 企业详情 → D → C → 集成回归 → 交付包 → 文档 → 提交推送。在这之前，封版状态只存在于 `origin/main` 的 `8ca9a2a`，工作区里是未验证交付的半成品 + 已完成的 A1、B。
 2. 任何前端 / 后端改动后，走「`tsc` → `vite build --emptyOutDir false`（先分批删 `dist/assets`）→ 同步 `site-final` → 后端有改动则容器 `mvn clean package` → `build-zip.py` → 解压目录 Compose 验证」。
 3. 拍截图一律在脚本开头 `Emulation.setDeviceMetricsOverride({width:1440,height:900,deviceScaleFactor:1})`，并先 `localStorage.removeItem("DEMO_TABS")` 保证页签栏干净。
+4. 封版时用户决定保持现状的事项（见上「剩余事项」）不变：38 张旧截图不全量重拍、开发库死表与 D7 后端分页不动。本轮改动涉及页面的 `docs/screenshots/` 截图是否重拍，做完后问用户。
