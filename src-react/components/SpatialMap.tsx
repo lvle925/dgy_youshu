@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { Hand, MapPin, Pentagon, RotateCcw, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { Circle, Hand, MapPin, Pentagon, RotateCcw, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MapBaseCanvas } from "@/components/map/MapBaseCanvas";
 import type { MapViewport } from "@/components/map/mapBase";
@@ -17,8 +17,8 @@ export type SpatialFeature<Geometry = { type: "Point"; coordinates: GeoPosition 
 };
 export type SpatialFeatureCollection = { type: "FeatureCollection"; features: SpatialFeature[] };
 export type ParkPoint = { id: string; name: string; district: string; industry: string; enterprises: number; position: GeoPosition };
-type Tool = "pan" | "polygon" | "rectangle";
-export type Boundary = SpatialFeature<GeoJsonPolygon> & { properties: { id: string; selectionTool: "polygon" | "rectangle" } };
+type Tool = "pan" | "polygon" | "rectangle" | "circle";
+export type Boundary = SpatialFeature<GeoJsonPolygon> & { properties: { id: string; selectionTool: "polygon" | "rectangle" | "circle" } };
 
 const MAP_BOUNDS = { west: 121.15, east: 121.9, south: 30.86, north: 31.42 };
 const SCREEN_BOUNDS = { left: 6, right: 94, top: 6, bottom: 94 };
@@ -42,6 +42,57 @@ function unproject(point: ScreenPoint): GeoPosition {
 function boundaryPoints(boundary: Boundary | null): GeoPosition[] {
   if (!boundary) return [];
   return boundary.geometry.coordinates[0]?.slice(0, -1) ?? [];
+}
+
+/**
+ * 圆形圈选：按住确定圆心、拖拽确定半径。
+ * 圆用正多边形逼近并存为经纬度环，既有多边形判定（containsPoint）与导出结构可直接复用。
+ */
+const CIRCLE_SEGMENTS = 64;
+/** 小于该屏幕半径的按压视为误触，不生成选区 */
+const MIN_CIRCLE_RADIUS = 2;
+
+function circleBoundaryFromScreen(center: ScreenPoint, edge: ScreenPoint, fromScreen: (point: ScreenPoint) => GeoPosition): Boundary {
+  const radius = Math.hypot(edge.x - center.x, edge.y - center.y);
+  const coordinates = Array.from({ length: CIRCLE_SEGMENTS }, (_, index) => {
+    const angle = (index / CIRCLE_SEGMENTS) * Math.PI * 2;
+    return fromScreen({ x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius });
+  });
+  coordinates.push(coordinates[0]);
+  return {
+    type: "Feature",
+    geometry: { type: "Polygon", coordinates: [coordinates] },
+    properties: { id: "selection", selectionTool: "circle" },
+  };
+}
+
+/** 由圆环的屏幕坐标反推圆心与半径；顶点数不足（非圆形选区）时返回 null。 */
+function circleFromRing(ring: ScreenPoint[]): { center: ScreenPoint; radius: number } | null {
+  if (ring.length < CIRCLE_SEGMENTS) return null;
+  const first = ring[0];
+  const opposite = ring[CIRCLE_SEGMENTS / 2];
+  const center = { x: (first.x + opposite.x) / 2, y: (first.y + opposite.y) / 2 };
+  return { center, radius: Math.hypot(first.x - center.x, first.y - center.y) };
+}
+
+/** 两经纬度点间的大圆距离（公里），用于提示圆形选区半径。 */
+function geoDistanceKm(a: GeoPosition, b: GeoPosition) {
+  const rad = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * rad;
+  const dLng = (b[0] - a[0]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+/** 圆形选区半径（公里），非圆形选区返回 0。 */
+function circleRadiusKm(boundary: Boundary | null) {
+  if (!boundary || boundary.properties.selectionTool !== "circle") return 0;
+  const ring = boundaryPoints(boundary);
+  if (ring.length < CIRCLE_SEGMENTS) return 0;
+  const first = ring[0];
+  const opposite = ring[CIRCLE_SEGMENTS / 2];
+  const center: GeoPosition = [(first[0] + opposite[0]) / 2, (first[1] + opposite[1]) / 2];
+  return geoDistanceKm(center, first);
 }
 
 /**
@@ -308,6 +359,7 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
       event.currentTarget.setPointerCapture(event.pointerId);
       setAnchor(tool === "pan" ? clientToViewBox(event) : point);
       if (tool === "rectangle") onBoundary(createBoundaryFromScreen("rectangle", [point, point]));
+      if (tool === "circle") onBoundary?.(circleBoundaryFromScreen(point, point, fromScreen));
     }
   }
 
@@ -318,6 +370,7 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
       return;
     }
     if (tool === "rectangle") onBoundary?.(createBoundaryFromScreen("rectangle", [anchor, screenCoordinates(event)]));
+    if (tool === "circle") onBoundary?.(circleBoundaryFromScreen(anchor, screenCoordinates(event), fromScreen));
     if (tool === "pan" && !useRealMap) {
       const point = clientToViewBox(event);
       setOffset((current) => clampOffset({ x: current.x + point.x - anchor.x, y: current.y + point.y - anchor.y }));
@@ -366,6 +419,15 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
 
   function endSelection() {
     setAnchor(null);
+    if (tool === "circle") {
+      if (boundary?.properties.selectionTool === "circle") {
+        const circle = circleFromRing(boundaryPoints(boundary).map(toScreen));
+        // 半径过小视为误触：清除预览且不触发完成回调
+        if (circle && circle.radius >= MIN_CIRCLE_RADIUS) onBoundaryComplete?.();
+        else onBoundary?.(null);
+      }
+      return;
+    }
     if (tool !== "rectangle" || !boundary || boundary.properties.selectionTool !== "rectangle") return;
     const points = boundaryPoints(boundary).map(toScreen);
     const width = Math.max(...points.map((point) => point.x)) - Math.min(...points.map((point) => point.x));
@@ -381,6 +443,9 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
   const previewRing = drawing && polygon.length > 0 && preview
     ? [...polygon, preview]
     : polygon;
+  const circle = boundary?.properties.selectionTool === "circle" ? circleFromRing(selectionRing) : null;
+  // 离线底图有缩放/平移变换：圆形选区需套用同一变换才能与底图对齐（真实底图无变换）
+  const circleTransform = useRealMap ? undefined : "translate(" + offset.x + " " + offset.y + ") translate(50 50) scale(" + zoom + ") translate(-50 -50)";
   const hint = tool === "polygon"
     ? drawing
       ? "依次点击至少三个顶点"
@@ -391,9 +456,15 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
       ? boundary && !anchor
         ? "框选已完成，园区与企业已按范围筛选"
         : "按住并拖出选区"
-      : useRealMap
-        ? "拖动地图或选择园区浏览"
-        : "拖动地图或选择园区浏览";
+      : tool === "circle"
+        ? anchor && circle
+          ? "松开完成圈选，半径约 " + circleRadiusKm(boundary).toFixed(1) + " 公里"
+          : circle && !anchor
+            ? "圈选已完成，园区与企业已按范围筛选"
+            : "按住确定圆心并拖出圆形选区"
+        : useRealMap
+          ? "拖动地图或选择园区浏览"
+          : "拖动地图或选择园区浏览";
 
   /** 离线模式：viewBox 坐标 → 容器百分比位置。 */
   function markerStyle(point: ScreenPoint) {
@@ -446,6 +517,10 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
         ))}
       </g>}
       {rectangle.length >= 4 && <rect className="spatial-selection" x={Math.min(...rectangleX)} y={Math.min(...rectangleY)} width={Math.max(...rectangleX) - Math.min(...rectangleX)} height={Math.max(...rectangleY) - Math.min(...rectangleY)} />}
+      {circle && <g transform={circleTransform}>
+        <circle className="spatial-selection spatial-circle" cx={circle.center.x} cy={circle.center.y} r={circle.radius} />
+        <circle className="spatial-circle-center" cx={circle.center.x} cy={circle.center.y} r={useRealMap ? 4 : 1.2} />
+      </g>}
       {polygon.length >= 3 && <polygon className="spatial-selection" points={boundaryPath(polygon)} />}
       {drawing && previewRing.length > 0 && <polyline className="spatial-outline" points={boundaryPath(previewRing)} />}
     </svg>
@@ -458,9 +533,9 @@ export function SpatialMap({ parks, selected, onSelect, boundary = null, onBound
     ))}
     {!compact && <>
       <div className="spatial-tools os-glass-card" aria-label="地图工具">
-        {([{ value: "pan", icon: Hand, label: "拖动" }, { value: "polygon", icon: Pentagon, label: "多边形圈选" }, { value: "rectangle", icon: Square, label: "矩形框选" }] as const).map(({ value, icon: Icon, label }) =>
-          <Button key={value} type="button" size="sm" variant={tool === value ? "default" : "ghost"} aria-pressed={tool === value} onClick={() => choose(value)}><Icon data-icon="inline-start" />{label}</Button>)}
-        <Button type="button" size="sm" variant="ghost" onClick={() => { choose("pan"); onBoundary?.(null); setOffset(zero); setZoom(1); mapHandle?.setZoom(initialZoom); mapHandle?.setCenter(center); }}><RotateCcw data-icon="inline-start" />重置</Button>
+        {([{ value: "rectangle", icon: Square, label: "矩形" }, { value: "circle", icon: Circle, label: "圆形" }, { value: "polygon", icon: Pentagon, label: "框选" }, { value: "pan", icon: Hand, label: "拖动" }] as const).map(({ value, icon: Icon, label }) =>
+          <Button key={value} type="button" size="sm" className="spatial-tool" variant={tool === value ? "default" : "ghost"} aria-pressed={tool === value} aria-label={label} title={label} onClick={() => choose(value)}><Icon data-icon="inline-start" /><span className="spatial-tool-label">{label}</span></Button>)}
+        <Button type="button" size="sm" className="spatial-tool" variant="ghost" aria-label="重置" title="重置" onClick={() => { choose("pan"); onBoundary?.(null); setOffset(zero); setZoom(1); mapHandle?.setZoom(initialZoom); mapHandle?.setCenter(center); }}><RotateCcw data-icon="inline-start" /><span className="spatial-tool-label">重置</span></Button>
         <span className="spatial-zoom-controls" aria-label="缩放地图">
           <Button type="button" size="icon-sm" variant="ghost" aria-label="放大" onClick={() => { const next = Math.min(2.5, Number((zoom + 0.2).toFixed(1))); setZoom(next); mapHandle?.setZoom(Math.min(18, initialZoom * next)); }}><ZoomIn /></Button>
           <Button type="button" size="icon-sm" variant="ghost" aria-label="缩小" onClick={() => { const next = Math.max(0.8, Number((zoom - 0.2).toFixed(1))); setZoom(next); mapHandle?.setZoom(Math.max(6, initialZoom * next)); }}><ZoomOut /></Button>

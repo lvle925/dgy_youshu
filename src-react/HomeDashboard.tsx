@@ -11,9 +11,10 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, ChevronRight, Download, MapPin, MapPinned, Plus, X } from 'lucide-react';
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Check, ChevronRight, Download, MapPin, MapPinned, Medal, Plus, X } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
-import { mapMarkers, migrationEnterprises } from '../src/data/mock.js';
+import { homeStats, mapMarkers, migrationEnterprises, policyNotices, policyPublicList } from '../src/data/mock.js';
+import "./HomeDashboard.css";
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -77,6 +78,21 @@ function DashboardTooltip({ active, payload, label, formatter }: {
 }
 const softCursor = { stroke: 'rgba(100,116,139,.32)', strokeWidth: 1, strokeDasharray: '4 4' };
 const lightGrid = 'rgba(100,116,139,.11)';
+const visitTrend = [320, 410, 380, 520, 610, 570, 690, 760, 720, 830, 910, 880];
+
+function KpiDelta({ value }: { value: number }) {
+  if (!value) return null;
+  const Icon = value > 0 ? ArrowUpRight : ArrowDownRight;
+  return <span className="kpi-delta" data-tone={value > 0 ? 'up' : 'down'}><Icon aria-hidden="true" />{value > 0 ? '+' : ''}{value.toLocaleString()}</span>;
+}
+
+function KpiSubs({ items }: { items: { label: string; value: number; delta?: number }[] }) {
+  return <span className="kpi-subs">{items.map(item => <span className="kpi-sub" key={item.label}><span>{item.label}</span><strong>{item.value.toLocaleString()}</strong>{item.delta ? <KpiDelta value={item.delta} /> : null}</span>)}</span>;
+}
+
+function KpiSpark({ data, color, id }: { data: number[]; color: string; id: string }) {
+  return <span className="kpi-spark" aria-hidden="true"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data.map((value, index) => ({ index, value }))} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity={0.3} /><stop offset="100%" stopColor={color} stopOpacity={0} /></linearGradient></defs><Area type="monotone" dataKey="value" stroke={color} strokeWidth={1.8} fill={`url(#${id})`} dot={false} isAnimationActive={false} /></AreaChart></ResponsiveContainer></span>;
+}
 
 function safeReadFavorites() {
   try {
@@ -110,7 +126,7 @@ function MetricCard({ title, value, detail, children, ticker = false, tone = 'se
 }
 
 export default function HomeDashboard() {
-  const { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank, hotPolicyCount, totalVisits, source, error, retry, connected } = useDashboardData();
+  const { city, localPolicies, localProjects, monthlyOperations, districtsTrend, hotPolicyRank, totalVisits, source, error, retry, connected } = useDashboardData();
   const { setCity } = useCurrentCity();
   const [selectedCity, setSelectedCity] = useState(city);
   useEffect(() => { setSelectedCity(city); }, [city]);
@@ -130,6 +146,7 @@ export default function HomeDashboard() {
   const migrationData = useBusinessCollection<Record<string, any> & { id: string | number }>({ key: "dashboard-migration", seed: migrationEnterprises as Array<Record<string, any> & { id: string | number }>, apiCollection: "migrationWarnings" });
   const riskRows = isShanghaiArea(city) ? migrationData.rows.filter(row => city === "上海市" || ("district" in row && row.district === city)) : [];
   const risks = riskRows.filter(row => row.risk === "高风险").length;
+  const watchedCount = (() => { try { const saved = JSON.parse(localStorage.getItem("youshu-expansion-watch") || "[]"); return Array.isArray(saved) ? saved.length : 0; } catch { return 0; } })();
   const [favorites, setFavorites] = useState(safeReadFavorites);
   const [favoriteOpen, setFavoriteOpen] = useState(false);
   const visibleFavorites = favorites.filter((item) => allowsRoute(principal, item.path));
@@ -154,14 +171,14 @@ export default function HomeDashboard() {
       <InlineError message={source === "unavailable" ? error || "首页数据服务暂不可用，请稍后重试" : undefined} onRetry={retry} />
       {notConnected && <div className="business-inline-error" data-tone="info" role="status"><MapPin aria-hidden="true" /><span><strong>{city} 暂未接入数据服务。</strong>当前仅上海市及其辖区已接入政策、项目、载体与预警数据，切换至上海市可查看完整态势。</span><Button type="button" size="sm" variant="outline" onClick={backToShanghai}>切回上海市</Button></div>}
       <section className="dashboard-bento-kpi" aria-label="首页数据概览">
-        <MetricCard title="政策总数据" icon="policy" value={notConnected ? "未接入" : localPolicies.length} tone="primary" onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={notConnected ? <span>该地区暂无已接入的政策数据</span> : <span>区级政策 <strong>{localPolicies.filter(row => row.level === "区级").length}</strong><span className="metric-divider" />各类扶持 <strong>{localPolicies.reduce((sum, row) => sum + (Number(row.companies) || 0), 0).toLocaleString()}</strong> 家次</span>}>
-          <span className="dashboard-kpi-note"><span className="status-led" />{city}</span>
+        <MetricCard title="政策总数据" icon="policy" value={notConnected ? "未接入" : localPolicies.length} tone="primary" onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={notConnected ? <span>该地区暂无已接入的政策数据</span> : <KpiSubs items={[{ label: "项目政策", value: localPolicies.length }, { label: "政策通知", value: policyNotices.length, delta: 3 }, { label: "政策公告", value: policyPublicList.length, delta: 5 }]} />}>
+          {notConnected ? <span className="dashboard-kpi-note"><span className="status-led" />{city}</span> : <KpiSpark data={monthlyOperations.map(row => row.policies)} color="#BFDBFE" id="kpiSparkPolicy" />}
         </MetricCard>
-        <MetricCard title="补贴企业金额" icon="folder" value={notConnected ? "未接入" : `${localPolicies.reduce((sum, row) => sum + Number((row as any).amount || 0), 0).toLocaleString()} 万元`} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={notConnected ? <span>该地区暂无已接入的扶持数据</span> : <span>覆盖企业 <strong>{localPolicies.reduce((sum, row) => sum + Number(row.companies || 0), 0).toLocaleString()}</strong> 家次</span>}>
-          <span className="dashboard-kpi-note is-success"><span className="status-led" />政策扶持金额</span>
+        <MetricCard title="补贴企业金额" icon="folder" value={notConnected ? "未接入" : `${localPolicies.reduce((sum, row) => sum + Number((row as any).amount || 0), 0).toLocaleString()} 万`} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={notConnected ? <span>该地区暂无已接入的扶持数据</span> : <KpiSubs items={[{ label: "获批企业数", value: localPolicies.reduce((sum, row) => sum + Number(row.companies || 0), 0), delta: 2786 }, { label: "监控企业数", value: watchedCount }, { label: "报告导出量", value: homeStats.reports }]} />}>
+          {notConnected ? <span className="dashboard-kpi-note is-success"><span className="status-led" />政策扶持金额</span> : <KpiSpark data={monthlyOperations.map(row => row.approved)} color="#147A4C" id="kpiSparkSubsidy" />}
         </MetricCard>
-        <MetricCard title="访问总量" icon="shield" value={notConnected ? "未接入" : totalVisits.toLocaleString()} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={notConnected ? <span>该地区暂无已接入的政策浏览数据</span> : <span>热门政策 <strong>{hotPolicyCount}</strong> 项</span>}>
-          <span className="dashboard-kpi-note"><span className="status-led" />政策浏览量</span>
+        <MetricCard title="访问总量" icon="shield" value={notConnected ? "未接入" : totalVisits.toLocaleString()} onClick={allowPolicyDetail ? () => navigate("/policy/index") : undefined} detail={notConnected ? <span>该地区暂无已接入的政策浏览数据</span> : <KpiSubs items={[{ label: "昨日访问量", value: homeStats.yesterdayVisit, delta: -285 }, { label: "7天访问量", value: homeStats.weekVisit, delta: -2049 }, { label: "30天访问量", value: homeStats.monthVisit, delta: 1589 }]} />}>
+          {notConnected ? <span className="dashboard-kpi-note"><span className="status-led" />政策浏览量</span> : <KpiSpark data={visitTrend} color="#C8922E" id="kpiSparkVisit" />}
         </MetricCard>
       </section>
 
@@ -189,7 +206,7 @@ export default function HomeDashboard() {
         <CardHeader className="section-heading"><div><CardTitle><PlatformIcon name="dashboard" className="section-heading-icon" />热门政策榜单</CardTitle><CardDescription>按当前地区政策浏览量排序</CardDescription></div>{allowPolicyDetail && <Button variant="ghost" size="sm" render={<Link to="/policy/index" />}>查看政策 <ChevronRight data-icon="inline-end" /></Button>}</CardHeader>
         {hotPolicyRank.length ? <CardContent className="policy-rank-content">
           <div className="policy-bar-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={hotPolicyRank.slice(0, 6).map((policy) => ({ ...policy, shortName: policy.name.length > 15 ? `${policy.name.slice(0, 15)}…` : policy.name }))} layout="vertical" margin={{ left: 8, right: 18, top: 4, bottom: 4 }}><CartesianGrid stroke={lightGrid} strokeDasharray="3 5" vertical={false} /><XAxis type="number" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} /><YAxis type="category" dataKey="shortName" width={150} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} /><ChartTooltip cursor={{ fill: 'rgba(22,82,184,.05)' }} content={<DashboardTooltip formatter={(v) => [Number(v).toLocaleString(), '浏览量']} />} /><Bar dataKey="value" fill="var(--chart-1)" radius={[0, 5, 5, 0]} barSize={14} isAnimationActive={false}>{hotPolicyRank.slice(0, 6).map((entry, index) => <Cell fill={index === 0 ? 'var(--primary)' : 'var(--chart-1)'} fillOpacity={1 - index * 0.08} key={entry.name} />)}</Bar></BarChart></ResponsiveContainer></div>
-          <div className="policy-rank-list"><Table><TableHeader><TableRow><TableHead>政策名称</TableHead><TableHead className="rank-table-value">浏览量</TableHead></TableRow></TableHeader><TableBody>{hotPolicyRank.map((policy, index) => <TableRow key={policy.name}><TableCell><span className="rank-table-link"><span className={`rank-index ${index < 3 ? `rank-index-${index + 1}` : ''}`}>{String(index + 1).padStart(2, '0')}</span>{allowPolicyDetail ? <Link className="rank-policy-name" title={policy.name} to={`/policy/detail/${policy.id}`}>{policy.name}</Link> : <span className="rank-policy-name" title={policy.name}>{policy.name}</span> }</span></TableCell><TableCell className="rank-table-value"><strong>{policy.value.toLocaleString()}</strong></TableCell></TableRow>)}</TableBody></Table></div>
+          <div className="policy-rank-list"><Table><TableHeader><TableRow><TableHead>政策名称</TableHead><TableHead className="rank-table-value">浏览量</TableHead></TableRow></TableHeader><TableBody>{hotPolicyRank.map((policy, index) => <TableRow key={policy.name}><TableCell><span className="rank-table-link"><span className={`rank-index ${index < 3 ? `rank-index-${index + 1} rank-index-medal` : ''}`}>{index < 3 ? <Medal className={`rank-medal rank-medal-${index + 1}`} aria-label={`第${index + 1}名`} /> : String(index + 1).padStart(2, '0')}</span>{allowPolicyDetail ? <Link className="rank-policy-name" title={policy.name} to={`/policy/detail/${policy.id}`}>{policy.name}</Link> : <span className="rank-policy-name" title={policy.name}>{policy.name}</span> }</span></TableCell><TableCell className="rank-table-value"><strong>{policy.value.toLocaleString()}</strong></TableCell></TableRow>)}</TableBody></Table></div>
         </CardContent> : <CardContent className="business-empty-hint">{notConnected ? `${city} 暂未接入政策数据` : "当前地区暂无政策浏览记录"}</CardContent>}
       </Card>
       </section>

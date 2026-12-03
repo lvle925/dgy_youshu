@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, Plus } from "lucide-react";
+import { Activity, Download, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,10 +7,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DataTable } from "@/../src/components/shared/DataTable";
 import { MetricCard } from "@/../src/components/shared/MetricCard";
 import { NativeSelect, PageHeading, PageSection, SearchField, SectionTabs } from "@/pages/PagePrimitives";
+import { ActionButton } from "@/app/AccessContext";
+import { useReportExport } from "@/app/ReportQueue";
+import { companies } from "../../../src/data/mock.js";
 
 type ApiKey = { id: string; name: string; key: string; created: string; status: string };
 type InterfaceRecord = { id: string; name: string; category: string; status: string };
-type CallRecord = { id: string; name: string; key: string; time: string; count: number; status: string };
+type CallRecord = { id: string; name: string; key: string; company: string; time: string; count: number; status: string };
 
 const initialKeys: ApiKey[] = [
   { id: "key-1", name: "招商服务", key: "ys_****_8a26", created: "2026-09-12", status: "已启用" },
@@ -35,6 +38,7 @@ const calls: CallRecord[] = Array.from({ length: 18 }, (_, index) => {
     id: `call-${index + 1}`,
     name: interfaces[interfaceIndex].name,
     key: initialKeys[Math.floor(index / 3) % initialKeys.length].name,
+    company: companies[(index * 5) % companies.length].name,
     time: `${date} ${String(9 + index % 8).padStart(2, "0")}:${index % 2 ? "40" : "20"}`,
     count,
     status: index % 11 === 10 ? "部分失败" : "成功",
@@ -54,6 +58,9 @@ export function InterfaceMonitoringPage() {
   const [tab, setTab] = useState("calls");
   const [keyword, setKeyword] = useState("");
   const [keyFilter, setKeyFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const enqueue = useReportExport();
   const [keys, setKeys] = useState(readKeys);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -77,7 +84,8 @@ export function InterfaceMonitoringPage() {
     setName("");
   }
 
-  const shownCalls = calls.filter((row) => (!keyword || row.name.includes(keyword)) && (!keyFilter || row.key === keyFilter));
+  const shownCalls = calls.filter((row) => (!keyword || row.name.includes(keyword)) && (!keyFilter || row.key === keyFilter)
+    && (!dateFrom || row.time.slice(0, 10) >= dateFrom) && (!dateTo || row.time.slice(0, 10) <= dateTo));
 
   return <div className="business-page">
     <PageHeading title="接口监测" description="查看接口调用记录、已开通服务与接口密钥" actions={<Button onClick={() => { setCreatedKey(""); setOpen(true); }}><Plus data-icon="inline-start" />新增密钥</Button>} />
@@ -90,8 +98,11 @@ export function InterfaceMonitoringPage() {
     <PageSection title="接口服务">
       <SectionTabs value={tab} onChange={setTab} items={[{ key: "calls", label: "调用记录", count: calls.length }, { key: "interfaces", label: "已开通接口", count: interfaces.length }, { key: "keys", label: "接口密钥", count: keys.length }]} />
       {tab === "calls" && <>
-        <div className="business-toolbar"><SearchField value={keyword} onChange={setKeyword} placeholder="搜索接口名称" /><NativeSelect label="密钥" value={keyFilter} onChange={setKeyFilter} options={keys.map((item) => item.name)} /></div>
-        <DataTable data={shownCalls} openRowDetails={false} columns={[{ key: "name", header: "接口名称" }, { key: "key", header: "接口密钥" }, { key: "time", header: "调用时间", sortable: true }, { key: "count", header: "调用次数", sortable: true }, { key: "status", header: "调用状态" }]} />
+        <div className="business-toolbar"><SearchField value={keyword} onChange={setKeyword} placeholder="搜索接口名称" /><NativeSelect label="密钥" value={keyFilter} onChange={setKeyFilter} options={keys.map((item) => item.name)} /><Input type="date" aria-label="调用日期起" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /><Input type="date" aria-label="调用日期止" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /><ActionButton action="导出" variant="outline" onClick={() => enqueue("接口调用记录.csv", [
+          { header: "日志ID", value: (row) => row.id }, { header: "接口密钥", value: (row) => row.key }, { header: "接口名称", value: (row) => row.name },
+          { header: "调用企业", value: (row) => row.company }, { header: "调用次数", value: (row) => row.count }, { header: "调用状态", value: (row) => row.status }, { header: "调用时间", value: (row) => row.time },
+        ], shownCalls)}><Download data-icon="inline-start" />导出</ActionButton></div>
+        <DataTable data={shownCalls} openRowDetails={false} columns={[{ key: "id", header: "日志ID" }, { key: "name", header: "接口名称" }, { key: "key", header: "接口密钥" }, { key: "company", header: "调用企业" }, { key: "time", header: "调用时间", sortable: true }, { key: "count", header: "调用次数", sortable: true }, { key: "status", header: "调用状态" }]} />
       </>}
       {tab === "interfaces" && <DataTable data={interfaces} openRowDetails={false} columns={[{ key: "name", header: "接口名称" }, { key: "category", header: "服务类型" }, { key: "status", header: "状态" }]} />}
       {tab === "keys" && <DataTable data={keys} openRowDetails={false} columns={[{ key: "name", header: "密钥名称" }, { key: "key", header: "接口密钥" }, { key: "created", header: "创建日期", sortable: true }, { key: "status", header: "状态" }]} />}

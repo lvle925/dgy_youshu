@@ -1,0 +1,15 @@
+/* 商机地图页面专属样式：工具栏对齐原版（矩形 / 圆形 / 框选 / 拖动 / 重置）、圆形选区、高级筛选 chips */
+
+/* 工具栏：图标按钮，按钮文字仅作无障碍标签保留 */
+.business-map-page .spatial-tools .spatial-tool { width: 30px; height: 30px; padding: 0; justify-content: center; border-radius: 6px; }
+.business-map-page .spatial-tools .spatial-tool > svg { width: 15px; height: 15px; }
+.business-map-page .spatial-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.business-map-page .spatial-tools [data-slot="button"]:focus-visible .spatial-tool-label { position: static; width: auto; height: auto; clip: auto; }
+
+/* 圆形圈选：按住确定圆心、拖拽确定半径 */
+.business-map-page .spatial-map[data-tool="circle"] .spatial-map-canvas { cursor: crosshair; }
+.business-map-page .spatial-circle { fill: rgba(22, 82, 184, .14); stroke: #1652B8; stroke-width: 2px; stroke-dasharray: none; }
+.business-map-page .spatial-circle-center { fill: #1652B8; stroke: #fff; stroke-width: 1.5px; }
+
+/* 左侧面板：已应用的高级筛选条件 */
+.business-map-page .map-filter-chips { flex-wrap: wrap; align-items: center; }

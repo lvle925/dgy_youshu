@@ -4,14 +4,24 @@ import { api } from "../../../src/api.js";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField, PageHeading, PageSection, SectionTabs } from "@/pages/PagePrimitives";
-import { BellRing, Building2, KeyRound, Save, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { BellRing, Building2, ImagePlus, KeyRound, Save, ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import "./SettingPage.css";
 
 type Settings = Record<string, any> & { id: string };
 const emptySettings: Settings[] = [];
+const imageKeys = ["platformLogo", "miniProgramQr", "officialAccountQr", "introductionImage"] as const;
+type ImageKey = (typeof imageKeys)[number];
+const imagesStorageKey = "youshu-tenant-images";
+function readImages(): Partial<Record<ImageKey, string>> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(imagesStorageKey) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch { return {}; }
+}
 const defaults: Record<string, any> = {
   governmentUnit: "区级招商服务中心",
   governmentLogo: "",
@@ -35,14 +45,48 @@ const defaults: Record<string, any> = {
   notices: { migrationAlert: true, serviceOverdue: true, visitReminder: true, accountSecurity: true },
 };
 
+function ImageUploadField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  return <FormField label={label}>
+    <div className="setting-image-field">
+      {value ? <img className="setting-image-preview" src={value} alt={label + "预览"} /> : <span className="setting-image-placeholder"><ImagePlus aria-hidden="true" />未上传</span>}
+      <div className="setting-image-actions">
+        <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>上传图片</Button>
+        {value && <Button type="button" variant="ghost" size="sm" onClick={() => onChange("")}>移除</Button>}
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" className="setting-image-input" onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        if (!file.type.startsWith("image/")) { toast.warning("请选择图片文件"); return; }
+        if (file.size > 2 * 1024 * 1024) { toast.warning("图片大小请控制在 2MB 以内"); return; }
+        const reader = new FileReader();
+        reader.onload = () => onChange(String(reader.result));
+        reader.onerror = () => toast.error("图片读取失败，请重试");
+        reader.readAsDataURL(file);
+      }} />
+    </div>
+  </FormField>;
+}
+
 export function SettingPage() {
   const [tab, setTab] = useState("unit");
   const collection = useBusinessCollection<Settings>({ key: "youshu-tenant-settings", seed: emptySettings, apiCollection: "tenantSettings" });
   const [draft, setDraft] = useState<Settings | null>(null);
+  const [images, setImages] = useState(readImages);
   const [saving, setSaving] = useState(false);
-  const saved: Settings = draft ?? collection.rows.find((row) => row.id === "workspace") ?? { id: "workspace", ...defaults } as Settings;
+  const base: Settings = draft ?? collection.rows.find((row) => row.id === "workspace") ?? { id: "workspace", ...defaults } as Settings;
+  const saved: Settings = { ...base, ...images };
   const dirty = Boolean(draft);
-  const update = (field: string, value: unknown) => setDraft({ ...saved, [field]: value });
+  const update = (field: string, value: unknown) => {
+    if ((imageKeys as readonly string[]).includes(field)) {
+      const next = { ...images, [field]: String(value) };
+      setImages(next);
+      localStorage.setItem(imagesStorageKey, JSON.stringify(next));
+      return;
+    }
+    setDraft({ ...saved, [field]: value });
+  };
   const numberOrBlank = (event: { target: { value: string } }) => (event.target.value === "" ? "" : Number(event.target.value));
   const checkbox = (field: string, label: string, description: string) => <label className="system-setting-toggle" key={field}><span><strong>{label}</strong><small>{description}</small></span><input type="checkbox" checked={Boolean(saved[field])} onChange={(event) => update(field, event.target.checked)} /></label>;
 
@@ -53,7 +97,11 @@ export function SettingPage() {
     }
     setSaving(true);
     try {
-      await api.saveConfig("tenantSettings", "workspace", saved);
+      // 图片以 dataURL 存本地，服务端 payload 为 TEXT 列，保留原有地址字段避免超长。
+      const backendRow = collection.rows.find((row) => row.id === "workspace");
+      const payload: Settings = { ...saved };
+      for (const key of imageKeys) payload[key] = backendRow?.[key] ?? defaults[key] ?? "";
+      await api.saveConfig("tenantSettings", "workspace", payload);
       await collection.refresh();
       setDraft(null);
       window.dispatchEvent(new Event("workspace-access-changed"));
@@ -68,7 +116,9 @@ export function SettingPage() {
     <PageSection description={collection.error || undefined}>
       <SectionTabs items={[{ key: "unit", label: "品牌配置" }, { key: "portal", label: "政务门户" }, { key: "security", label: "账号与保密" }, { key: "notice", label: "运行提醒" }]} value={tab} onChange={setTab} />
       {tab === "unit" && <div className="settings-layout"><div className="settings-form">
-        {([ ["platformName", "平台名称"], ["brandName", "品牌名称"], ["platformLogo", "平台 Logo"], ["miniProgramQr", "小程序二维码"], ["officialAccountQr", "公众号二维码"], ["contactPhone", "联系电话"], ["companyName", "平台公司名称"], ["introductionImage", "平台介绍图片"] ] as const).map(([key, label]) => <FormField key={key} label={label}><Input value={String(saved[key] ?? defaults[key] ?? "")} onChange={(event) => update(key, event.target.value)} placeholder={key.includes("Qr") || key.includes("Logo") || key.includes("Image") ? "请输入图片地址" : `请输入${label}`} /></FormField>)}
+        {([ ["platformName", "平台名称"], ["brandName", "品牌名称"], ["platformLogo", "平台 Logo"], ["miniProgramQr", "小程序二维码"], ["officialAccountQr", "公众号二维码"], ["contactPhone", "联系电话"], ["companyName", "平台公司名称"], ["introductionImage", "平台介绍图片"] ] as const).map(([key, label]) => (imageKeys as readonly string[]).includes(key)
+          ? <ImageUploadField key={key} label={label} value={String(saved[key] ?? "")} onChange={(value) => update(key, value)} />
+          : <FormField key={key} label={label}><Input value={String(saved[key] ?? defaults[key] ?? "")} onChange={(event) => update(key, event.target.value)} placeholder={`请输入${label}`} /></FormField>)}
         <FormField label="政府单位名称"><Input value={saved.governmentUnit} onChange={(event) => update("governmentUnit", event.target.value)} /></FormField>
         <FormField label="单位徽标地址"><Input value={saved.governmentLogo} onChange={(event) => update("governmentLogo", event.target.value)} placeholder="可填写内部可访问的图片地址" /></FormField>
         <FormField label="数据更新周期说明"><Input type="number" min={1} max={720} value={saved.dataUpdateCycleHours} onChange={(event) => update("dataUpdateCycleHours", numberOrBlank(event))} /></FormField>

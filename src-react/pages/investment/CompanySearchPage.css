@@ -1,0 +1,76 @@
+/* 企业查询页面专属样式：Hero 搜索、落地双栏、企业卡片与结果视图（不改共享 CSS） */
+
+/* ── Hero 搜索横幅 ── */
+.company-search-hero { position: relative; overflow: hidden; padding: 34px 28px 26px; border-radius: 12px; background: linear-gradient(118deg, #1e3a8a 0%, #2456D6 42%, #2F8FE0 72%, #5B9CF0 100%); box-shadow: 0 18px 38px -26px rgba(22, 82, 184, .55); }
+.company-search-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 88% 18%, rgba(255, 255, 255, .2), transparent 52%), radial-gradient(ellipse at 10% 90%, rgba(255, 255, 255, .12), transparent 46%); }
+.company-search-hero-box { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: min(760px, 100%); margin: 0 auto; padding: 6px 6px 6px 16px; border-radius: 10px; background: #fff; box-shadow: 0 10px 24px -16px rgba(15, 39, 68, .45); }
+.company-search-hero-box > svg { width: 18px; height: 18px; flex: 0 0 auto; color: #8492A6; }
+.company-search-hero-box .company-search-hero-input { height: 40px; flex: 1; min-width: 0; border: 0; background: transparent; font-size: 15px; box-shadow: none; }
+.company-search-hero-box .company-search-hero-input:focus-visible { border: 0; box-shadow: none; }
+.company-search-hero-box .company-search-hero-batch { flex: 0 0 auto; color: var(--text-secondary); }
+.company-search-hero-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; width: min(760px, 100%); margin: 14px auto 0; color: rgba(255, 255, 255, .92); font-size: 13px; }
+.company-search-hero-foot > button { border: 0; border-radius: 4px; padding: 4px 9px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 13px; cursor: pointer; }
+.company-search-hero-foot > button:hover { background: rgba(255, 255, 255, .28); }
+.company-search-hero-foot > button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.company-search-hero-foot .company-search-hero-advanced { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; background: transparent; }
+.company-search-hero-advanced svg { width: 15px; height: 15px; }
+.company-search-hero-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fff; color: #1652B8; font-size: 11px; font-weight: 650; }
+
+/* ── 落地页：左列热门功能推荐，右列优质企业推荐 ── */
+.company-search-page .company-search-landing { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); gap: 16px; align-items: start; }
+.company-search-landing > section { min-width: 0; }
+.company-quick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.company-quick-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 4px; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); text-align: left; cursor: pointer; transition: border-color .18s, box-shadow .18s; }
+.company-quick-card:hover { border-color: rgba(22, 82, 184, .32); box-shadow: var(--surface-shadow); }
+.company-quick-icon { grid-row: 1 / span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--accent); color: var(--primary); }
+.company-quick-icon svg { width: 20px; height: 20px; }
+.company-quick-card strong { color: var(--primary); font-size: 14px; font-weight: 600; }
+.company-quick-card small { color: var(--muted-foreground); font-size: 12px; line-height: 1.6; }
+.company-recommendation-list { display: flex; flex-direction: column; }
+
+/* ── 企业卡片：名称 + 彩色标签 + 六行工商信息（推荐列表中以下划分隔线呈现） ── */
+.company-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 4px; border-top: 1px solid var(--border); }
+.company-recommendation-list .company-card:first-child { border-top: 0; }
+.company-card-name { align-self: flex-start; font-size: 15px; font-weight: 650; color: var(--foreground); text-align: left; }
+.company-card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.company-card-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 18px; margin: 0; }
+.company-card-facts > div { display: flex; min-width: 0; font-size: 13px; line-height: 1.5; }
+.company-card-facts dt { flex: 0 0 auto; color: var(--foreground); }
+.company-card-facts dt::after { content: "："; }
+.company-card-facts dd { min-width: 0; margin: 0; overflow: hidden; color: #304157; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── 彩色标签（data-tone 与页面 companyCardTags 一一对应） ── */
+.company-tag-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; line-height: 1; white-space: nowrap; }
+.company-tag-pill[data-tone="blue"] { color: #1652B8; background: #EAF1FD; border-color: #C7D9F8; }
+.company-tag-pill[data-tone="teal"] { color: #0E7C86; background: #E6F6F7; border-color: #BDE6E9; }
+.company-tag-pill[data-tone="cyan"] { color: #0C6FA8; background: #E7F3FB; border-color: #BFE1F4; }
+.company-tag-pill[data-tone="violet"] { color: #6B3FB8; background: #F1EBFB; border-color: #DCCCF5; }
+.company-tag-pill[data-tone="rose"] { color: #C22B5A; background: #FCEAF0; border-color: #F6C9D8; }
+.company-tag-pill[data-tone="pink"] { color: #D23A6E; background: #FDECEF; border-color: #F8C9D6; }
+.company-tag-pill[data-tone="green"] { color: #147A4C; background: #ECF7F1; border-color: #C4E6D3; }
+.company-tag-pill[data-tone="amber"] { color: #A66E14; background: #FBF5E8; border-color: #EFDDB0; }
+.company-tag-pill[data-tone="gray"] { color: #526071; background: #F0F1F3; border-color: #DDE1E6; }
+
+/* ── 结果区 ── */
+.company-search-page .company-result-actions { flex-wrap: wrap; }
+.company-result-chips { margin-bottom: 4px; }
+.company-result-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; max-width: 320px; }
+.company-result-tags .company-tag-pill { height: 20px; padding: 0 6px; font-size: 11px; }
+.company-result-ellipsis { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.company-result-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; margin-top: 14px; }
+.company-result-card-grid .company-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+.company-result-card-grid .company-card:hover { border-color: rgba(22, 82, 184, .26); box-shadow: var(--surface-shadow); }
+.company-result-card-grid .company-card-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 1100px) {
+  .company-search-page .company-search-landing { grid-template-columns: minmax(0, 1fr); }
+  .company-quick-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .company-result-card-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .company-search-hero { padding: 22px 16px 18px; }
+  .company-search-hero-box { flex-wrap: wrap; padding: 8px; }
+  .company-card-facts { grid-template-columns: minmax(0, 1fr); }
+  .company-quick-list { grid-template-columns: minmax(0, 1fr); }
+}

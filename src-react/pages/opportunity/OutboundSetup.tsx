@@ -67,6 +67,13 @@ function ScriptStepper({ city, existing, onSave, onCancel }: {
     qa: "我们可以为您匹配" + city + "的政策、园区载体和产业链合作资源。",
     ending: "感谢您的时间，稍后将由专员与您联系。",
   });
+  const [openings, setOpenings] = useState<string[]>(() => {
+    try {
+      const parsed = JSON.parse(existing?.opening || "[]");
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch { /* 旧版单条开场话术按纯文本读取 */ }
+    return [existing?.opening || ""];
+  });
   const [qaItems, setQaItems] = useState<Array<{ question: string; answer: string }>>(() => {
     try {
       const parsed = JSON.parse(existing?.qa || "[]");
@@ -81,7 +88,10 @@ function ScriptStepper({ city, existing, onSave, onCancel }: {
     <form className="grid gap-4" onSubmit={async event => {
       event.preventDefault();
       if (saving) return;
-      if (current.field === "qa" ? qaItems.some(item => !item.question.trim() || !item.answer.trim()) : !script[current.field].trim()) {
+      const emptyStep = current.field === "qa" ? qaItems.some(item => !item.question.trim() || !item.answer.trim())
+        : current.field === "opening" ? openings.some(item => !item.trim())
+        : !script[current.field].trim();
+      if (emptyStep) {
         setError(`${current.title}不能为空，请补充后再继续。`);
         return;
       }
@@ -89,17 +99,19 @@ function ScriptStepper({ city, existing, onSave, onCancel }: {
       if (step < steps.length - 1) { setStep(step + 1); return; }
       setSaving(true);
       try {
-        await api.saveConfig("aiScripts", city, { ...script, qa: JSON.stringify(qaItems) });
+        await api.saveConfig("aiScripts", city, { ...script, opening: JSON.stringify(openings), qa: JSON.stringify(qaItems) });
         await onSave();
         toast.success("外呼话术已保存");
       } catch (cause) { toast.error(cause instanceof Error ? cause.message : "保存失败"); }
       finally { setSaving(false); }
     }}>
-      {current.field === "qa" ? <div className="outbound-qa-list">{qaItems.map((item, index) => <div key={index} className="outbound-qa-item"><FormField label={`问题 ${index + 1}`} required><Input value={item.question} onChange={event => setQaItems(currentItems => currentItems.map((entry, i) => i === index ? { ...entry, question: event.target.value } : entry))} /></FormField><FormField label="回答" required><Textarea rows={3} value={item.answer} onChange={event => setQaItems(currentItems => currentItems.map((entry, i) => i === index ? { ...entry, answer: event.target.value } : entry))} /></FormField><Button type="button" variant="outline" disabled={qaItems.length === 1} onClick={() => setQaItems(currentItems => currentItems.filter((_, i) => i !== index))}>删除</Button></div>)}<Button type="button" variant="outline" onClick={() => setQaItems(currentItems => [...currentItems, { question: "", answer: "" }])}>添加常见 QA</Button></div> : <FormField label={current.title} required><Textarea key={current.field} value={script[current.field]} onChange={event => setScript({ ...script, [current.field]: event.target.value })} required rows={5} maxLength={current.field === "opening" ? 300 : 4000} />{current.field === "opening" && <small>{script.opening.length}/300</small>}</FormField>}
+      {current.field === "qa" ? <div className="outbound-qa-list">{qaItems.map((item, index) => <div key={index} className="outbound-qa-item"><FormField label={`问题 ${index + 1}`} required><Input value={item.question} maxLength={100} onChange={event => setQaItems(currentItems => currentItems.map((entry, i) => i === index ? { ...entry, question: event.target.value } : entry))} /><small>{item.question.length}/100</small></FormField><FormField label="回答" required><Textarea rows={3} maxLength={200} value={item.answer} onChange={event => setQaItems(currentItems => currentItems.map((entry, i) => i === index ? { ...entry, answer: event.target.value } : entry))} /><small>{item.answer.length}/200</small></FormField><Button type="button" variant="outline" disabled={qaItems.length === 1} onClick={() => setQaItems(currentItems => currentItems.filter((_, i) => i !== index))}>删除</Button></div>)}<Button type="button" variant="outline" onClick={() => setQaItems(currentItems => [...currentItems, { question: "", answer: "" }])}>添加常见 QA</Button></div>
+        : current.field === "opening" ? <div className="outbound-qa-list">{openings.map((item, index) => <div key={index} className="outbound-qa-item"><FormField label={`开场话术 ${index + 1}`} required><Textarea rows={3} maxLength={100} value={item} onChange={event => setOpenings(currentItems => currentItems.map((entry, i) => i === index ? event.target.value : entry))} /><small>{item.length}/100</small></FormField><Button type="button" variant="outline" disabled={openings.length === 1} onClick={() => setOpenings(currentItems => currentItems.filter((_, i) => i !== index))}>删除</Button></div>)}<Button type="button" variant="outline" onClick={() => setOpenings(currentItems => [...currentItems, ""])}>新增话术</Button></div>
+        : <FormField label={current.title} required><Textarea key={current.field} value={script[current.field]} onChange={event => setScript({ ...script, [current.field]: event.target.value })} required rows={5} maxLength={4000} /></FormField>}
       <InlineError message={error} />
       <div className="outbound-preview">
         <strong>话术预览</strong>
-        {steps.map(({ field, title }) => <div key={field}><span>{title}</span><p>{field === "qa" ? qaItems.map(item => `${item.question} ${item.answer}`).join("；") : script[field] || "（未填写）"}</p></div>)}
+        {steps.map(({ field, title }) => <div key={field}><span>{title}</span><p>{field === "qa" ? qaItems.map(item => `${item.question} ${item.answer}`).join("；") : field === "opening" ? openings.filter(Boolean).join("；") || "（未填写）" : script[field] || "（未填写）"}</p></div>)}
       </div>
       <div className="business-toolbar">
         {step > 0 && <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>上一步</Button>}

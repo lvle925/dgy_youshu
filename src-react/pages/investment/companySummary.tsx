@@ -52,7 +52,9 @@ export function CompanySummary({ row }: { row: CompanyRow }) {
     ["成立日期", String(row.registerDate ?? "待补充")],
     ["统一社会信用代码", String(row.code ?? "待补充")],
     ["注册地址", address],
+    ["乡镇/街道", String(row.streetTown ?? "待补充")],
     ["经营地址", businessAddress],
+    ["工商电话", String(row.businessPhone ?? "暂无登记")],
     ["主营产品", profile.product],
     ["经营范围", String(row.businessScope ?? defaultBusinessScope(String(row.industry ?? "产业")))],
   ] as const;

@@ -1,0 +1,14 @@
+.hall-rule-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -6px 0 14px; }
+.hall-rule-chips > span:first-child { color: #5b6b7f; font-size: 12px; }
+.hall-rule-chips .business-rule-chip { padding: 4px 10px; border: 1px solid rgba(22, 82, 184, .18); border-radius: 999px; background: #eef3fc; color: #1652b8; font-size: 12px; }
+.hall-rule-chips em { color: #8693a2; font-size: 12px; font-style: normal; }
+.hall-icon-cell { display: inline-flex; gap: 4px; align-items: center; color: #1652b8; font-size: 12px; }
+.hall-icon-cell svg { width: 14px; height: 14px; }
+.hall-icon-cell[data-zero="true"] { color: #b6c2d0; }
+.hall-view-switch { display: inline-flex; gap: 4px; }
+.hall-company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.hall-company-grid article { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid #e9edf2; border-radius: 10px; background: #fbfcfe; }
+.hall-company-grid article > span { color: #7c8999; font-size: 11px; }
+.hall-company-grid .hall-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.hall-company-grid .hall-card-tags span { padding: 2px 8px; border-radius: 999px; background: #eef3fc; color: #1652b8; font-size: 11px; }
+.hall-company-grid .business-empty-hint { grid-column: 1 / -1; }

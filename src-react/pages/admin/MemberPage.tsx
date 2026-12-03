@@ -8,7 +8,7 @@ import { MetricCard } from "@/../src/components/shared/MetricCard";
 import { members, parks, roles } from "../../../src/data/mock.js";
 import { FormDialog, FormField, InlineError, NativeSelect, PageHeading, PageSection, SearchField, StatusValue } from "@/pages/PagePrimitives";
 import { ConfirmDialog } from "@/../src/components/shared/ConfirmDialog";
-import { Download, Plus, Upload, UserRound, UserRoundX } from "lucide-react";
+import { Download, Plus, Upload, UserRound, UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useReportExport } from "@/app/ReportQueue";
@@ -56,6 +56,7 @@ export function MemberPage() {
   }, []);
 
   const columns: DataColumn<Row>[] = [
+    { key: "id", header: "ID", sortable: true },
     { key: "name", header: "姓名", sortable: true },
     { key: "phone", header: "手机号" },
     { key: "role", header: "角色", cell: (row) => row.role || roleData.rows.find((item) => String(item.id) === String(row.roleId))?.name || "未分配" },
@@ -65,6 +66,7 @@ export function MemberPage() {
     { key: "lock", header: "安全状态", cell: (row) => (lockByUsername.get(row.username)?.lockedUntil ?? 0) > Date.now() ? <StatusValue value="已锁定" /> : <StatusValue value={row.status} /> },
     { key: "action", header: "操作", cell: (row) => <div className="table-action-buttons">
       <ActionButton action="编辑" size="sm" variant="ghost" onClick={() => openEditor(row)}>编辑</ActionButton>
+      {principal?.role !== "安全保密员" && <ActionButton action="编辑" size="sm" variant="ghost" onClick={() => void toggleStatus(row)}>{row.status === "启用" ? "禁用" : "启用"}</ActionButton>}
       {row.username && <ActionButton action="编辑" size="sm" variant="ghost" onClick={() => setPasswordTarget(row)}>重置密码</ActionButton>}
       {lockByUsername.has(String(row.username)) && <ActionButton action="编辑" size="sm" variant="ghost" onClick={() => void unlock(row)}>人工解锁</ActionButton>}
       {row.username && <ActionButton action="编辑" size="sm" variant="ghost" onClick={() => setLogoutTarget(row)}>强制下线</ActionButton>}
@@ -72,7 +74,7 @@ export function MemberPage() {
     </div> },
   ];
 
-  function openEditor(row?: Row) {
+  function openEditor(row?: Row, presetRoleId?: string) {
     setEditing(row ?? null);
     const assignedRoleId = row?.roleId ?? roleData.rows.find((item) => item.name === row?.role)?.id ?? "";
     const assignedDepartment = departmentData.rows.find((item) => String(item.id) === String(row?.departmentId ?? ""));
@@ -90,8 +92,15 @@ export function MemberPage() {
       park: row.park ?? "",
       status: row.status ?? "启用",
       validUntil: row.validUntil ?? "",
-    } : blankForm);
+    } : { ...blankForm, roleId: presetRoleId ?? "", role: roleData.rows.find((item) => String(item.id) === presetRoleId)?.name ?? "" });
     setFormOpen(true);
+  }
+
+  async function toggleStatus(row: Row) {
+    if (row.username && row.username === principal?.user) { toast.warning("不能禁用当前登录账号"); return; }
+    const next = row.status === "启用" ? "停用" : "启用";
+    try { await data.updateRecord(row.id, { status: next }); toast.success(next === "启用" ? "账号已启用" : "账号已禁用"); }
+    catch (cause) { toast.error(cause instanceof Error ? cause.message : "账号状态更新失败"); }
   }
 
   async function saveMember(event: FormEvent<HTMLFormElement>) {
@@ -166,6 +175,7 @@ export function MemberPage() {
         { header: "所属部门", value: (row) => row.departmentName }, { header: "数据范围", value: (row) => row.scopeName },
         { header: "账号有效期", value: (row) => row.validUntil }, { header: "状态", value: (row) => row.status },
       ], exportRows)}><Download data-icon="inline-start" />导出成员</ActionButton>
+      <ActionButton action="新增" variant="outline" onClick={() => openEditor(undefined, String(roleData.rows.find((item) => item.name === "系统管理员")?.id ?? ""))}><UserRoundPlus data-icon="inline-start" />新增管理员</ActionButton>
       <ActionButton action="新增" onClick={() => openEditor()}><Plus data-icon="inline-start" />添加成员</ActionButton>
     </>} />
     <div className="business-metric-grid">

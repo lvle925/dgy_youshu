@@ -1,0 +1,80 @@
+/* 供应链 · 行业树 + 产业链卡片墙（页面专属样式，不改动共享样式） */
+.supply-chain-section > [data-slot="card-content"] { padding: 0 18px 20px; }
+.supply-tabs-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.supply-tabs-line .business-section-tabs { flex: 1; min-width: 0; margin: 0; }
+.supply-tabs-line .business-section-tabs button { min-height: 46px; font-size: 14px; }
+.supply-tree-tools { display: flex; flex: none; align-items: center; gap: 6px; }
+.supply-tree-tools [data-slot="button"] { color: #1652b8; }
+.supply-tree-tools [data-slot="button"][aria-pressed="true"] { background: #eef3fc; }
+.supply-tree-search [data-slot="input"], .supply-tree-search { width: 180px; height: 32px; font-size: 12px; }
+
+.supply-layout { display: grid; grid-template-columns: 288px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 14px; }
+
+/* 左侧行业树 */
+.supply-tree { display: flex; max-height: 680px; flex-direction: column; align-items: stretch; gap: 2px; padding-right: 6px; overflow-y: auto; border-right: 1px solid #edf0f4; scrollbar-width: thin; }
+.supply-tree-all { display: block; width: 100%; padding: 11px 12px; border: 0; border-radius: 6px; background: #f3f5f9; color: #3d4f65; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.supply-tree-all.is-active { background: #eef3fc; color: #1652b8; font-weight: 600; }
+.supply-tree-node { display: flex; flex-direction: column; }
+.supply-tree-row { display: grid; grid-template-columns: minmax(0, 1fr) 26px; align-items: center; gap: 2px; border-radius: 6px; }
+.supply-tree-row.is-active { background: #eef3fc; }
+.supply-tree-label { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 6px; padding: 11px 4px 11px 12px; border: 0; background: transparent; color: #3d4f65; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.supply-tree-label:hover { color: #1652b8; }
+.supply-tree-label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.supply-tree-label > small { flex: none; color: #9aa5b4; font-size: 10px; font-variant-numeric: tabular-nums; }
+.supply-tree-row.is-active .supply-tree-label { color: #1652b8; font-weight: 600; }
+.supply-tree-row.is-active .supply-tree-label > small { color: #1652b8; }
+.supply-tree-toggle { display: grid; width: 26px; height: 28px; place-items: center; border: 0; border-radius: 5px; background: transparent; color: #9aa6b5; cursor: pointer; }
+.supply-tree-toggle:hover { background: rgba(22, 82, 184, .08); color: #1652b8; }
+.supply-tree-toggle svg { width: 14px; height: 14px; transition: transform .15s; }
+.supply-tree-toggle.is-open svg { transform: rotate(90deg); }
+.supply-tree-child { display: block; width: 100%; overflow: hidden; margin-left: 14px; padding: 8px 10px 8px 12px; border: 0; border-left: 1px dashed #dde3ea; background: transparent; color: #5d6c80; font: inherit; font-size: 12px; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.supply-tree-child:hover { color: #1652b8; }
+.supply-tree-child.is-active { border-left-color: #1652b8; color: #1652b8; font-weight: 600; }
+.supply-tree-empty { padding: 12px; }
+
+/* 主区筛选 */
+.supply-main { min-width: 0; }
+.supply-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.supply-filters .business-native-select [data-slot="select-trigger"] { min-width: 170px; }
+.supply-keyword { display: flex; flex: 1 1 300px; max-width: 360px; height: 34px; align-items: stretch; overflow: hidden; border: 1px solid #e1e7ee; border-radius: 6px; background: #fff; }
+.supply-keyword:focus-within { border-color: #8ba8d2; box-shadow: 0 0 0 3px rgba(22, 82, 184, .09); }
+.supply-keyword > span { display: inline-flex; flex: none; align-items: center; padding-left: 10px; color: #718096; font-size: 12px; white-space: nowrap; }
+.supply-keyword [data-slot="input"] { height: 100%; border: 0; background: transparent; box-shadow: none; font-size: 12px; }
+.supply-keyword [data-slot="button"] { flex: none; width: 38px; height: 100%; border-radius: 0; }
+.supply-sort-button { margin-left: auto; }
+
+/* 产业链卡片墙 */
+.supply-card-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 14px; margin-top: 16px; }
+.supply-chain-card { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid #e6eaf0; border-radius: 6px; background: #fff; box-shadow: 0 4px 14px -12px rgba(15, 39, 68, .35); transition: box-shadow .15s, transform .15s; }
+.supply-chain-card:hover { box-shadow: 0 12px 24px -14px rgba(15, 39, 68, .45); transform: translateY(-2px); }
+.supply-chain-cover { position: relative; aspect-ratio: 2 / 1; overflow: hidden; background: linear-gradient(120deg, var(--cover-from), var(--cover-to)); }
+.supply-chain-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.supply-chain-cover > img[hidden] { display: none; }
+.supply-chain-cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, var(--cover-from), var(--cover-to)); opacity: .6; }
+.supply-chain-name { position: absolute; right: 8px; bottom: 10px; left: 8px; overflow: hidden; color: #fff; font-size: 16px; font-weight: 600; line-height: 1.4; text-align: center; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); white-space: nowrap; }
+.supply-chain-preview { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; border: 0; background: rgba(15, 39, 68, .46); color: #fff; font: inherit; font-size: 13px; opacity: 0; cursor: pointer; transition: opacity .15s; }
+.supply-chain-preview svg { width: 15px; height: 15px; }
+.supply-chain-cover:hover .supply-chain-preview { opacity: 1; }
+.supply-chain-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 9px 6px; border-bottom: 1px solid #edf0f4; text-align: center; }
+.supply-chain-stats > div { display: flex; min-width: 0; flex-direction: column; gap: 3px; padding: 0 4px; }
+.supply-chain-stats dt { overflow: hidden; color: #8793a2; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.supply-chain-stats dd { margin: 0; color: #26384e; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.supply-chain-stats small { margin-left: 2px; color: #8793a2; font-size: 10px; }
+.supply-chain-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 9px 10px 11px; color: #5d6c80; font-size: 12px; }
+.supply-chain-view { display: inline-flex; min-height: 24px; align-items: center; padding: 0 8px; border: 1px solid rgba(22, 82, 184, .32); border-radius: 4px; background: #fff; color: #1652b8; font: inherit; font-size: 12px; cursor: pointer; }
+.supply-chain-view:hover { background: #1652b8; color: #fff; }
+.supply-chain-empty { grid-column: 1 / -1; flex-direction: column; gap: 8px; min-height: 260px; border: 1px dashed #dde3ea; border-radius: 8px; font-size: 12px; text-align: center; }
+
+/* 产业链企业抽屉 */
+.supply-chain-sheet-body { display: grid; gap: 12px; padding: 0 24px 24px; }
+.supply-chain-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 11px 14px; border: 1px solid rgba(22, 82, 184, .12); border-radius: 10px; background: linear-gradient(135deg, #f5f8ff, #fff); color: #64748b; font-size: 12px; }
+.supply-chain-summary strong { margin: 0 3px; color: #1652b8; font-size: 17px; font-variant-numeric: tabular-nums; }
+.supply-chain-view-switch { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: #f3f5f9; }
+.supply-chain-view-switch button { flex: 1; min-height: 30px; border: 0; border-radius: 6px; background: transparent; color: #5d6c80; font: inherit; font-size: 12px; cursor: pointer; }
+.supply-chain-view-switch button:hover { color: #1652b8; }
+.supply-chain-view-switch button.is-active { background: #fff; box-shadow: 0 2px 6px rgba(15, 39, 68, .1); color: #1652b8; font-weight: 600; }
+
+@media (max-width: 960px) {
+  .supply-layout { grid-template-columns: minmax(0, 1fr); }
+  .supply-tree { max-height: 300px; border-right: 0; border-bottom: 1px solid #edf0f4; }
+}

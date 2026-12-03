@@ -1,0 +1,12 @@
+.policy-tab-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.policy-tab-filters .business-search-field { flex: 1 1 220px; max-width: 320px; }
+.policy-filter-label { color: #5b6b7f; font-size: 12px; white-space: nowrap; }
+.policy-date-range { display: inline-flex; align-items: center; gap: 6px; }
+.policy-date-range input { width: 142px; }
+.policy-date-range > span[aria-hidden] { color: #8693a2; font-size: 12px; }
+.policy-deadline-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+@media (max-width: 700px) {
+  .policy-tab-filters .business-search-field { max-width: none; flex-basis: 100%; }
+  .policy-date-range { flex: 1 1 100%; }
+  .policy-date-range input { flex: 1; width: auto; }
+}

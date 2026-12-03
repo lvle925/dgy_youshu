@@ -1,0 +1,27 @@
+.migration-name-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.migration-trend-change {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.migration-trend-change[data-tone="up"] {
+  color: #b8322e;
+}
+
+.migration-trend-change[data-tone="down"] {
+  color: #147a4c;
+}
+
+.migration-trend-change[data-tone="flat"] {
+  color: var(--muted-foreground, #64748b);
+}
+
+.migration-trend-chart {
+  margin-bottom: 16px;
+}
